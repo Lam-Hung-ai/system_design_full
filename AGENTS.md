@@ -1,6 +1,6 @@
 # AGENTS.md — hướng dẫn cho AI agent
 
-Repo này soạn **nội dung khoá học System Design (tiếng Việt)**, dễ hiểu và trực quan; trình bày (web) sẽ dựng sau từ nội dung. Nguồn sự thật là cây thư mục `content/`. Không có code ứng dụng; "sản phẩm" là Markdown + công cụ kiểm tra `tools/sd.py`.
+Repo này soạn **nội dung khoá học System Design (tiếng Việt)**, dễ hiểu và trực quan; có hai lớp trình bày dựng từ nội dung: **web** (`web/`, Next.js) và **slide** (`slide/`, open-slide). Nguồn sự thật là cây thư mục `content/`; `web/` và `slide/` chỉ là lớp hiển thị, hiện mới khởi tạo, chưa có code. "Sản phẩm" chính vẫn là Markdown + công cụ kiểm tra `tools/sd.py`.
 
 ## Việc đầu tiên mỗi phiên
 
@@ -42,7 +42,7 @@ Rồi đọc `docs/workflow.md` (quy trình & điều kiện "xong"); nếu sắ
 - **Thứ tự bài trong module** = tiền tố `NN-` (tạo tự động theo thứ tự `new-lesson`).
 - **Module `ready` còn `TODO`** trong "Vai trò trong khoá học" chỉ bị cảnh báo, nhưng hãy điền.
 - `content.md` dùng **khối có kiểu** (`:::scenario … :::`). `validate` **lỗi** nếu thiếu khối bắt buộc theo loại bài (concept: scenario, problem, figure, tradeoff|compare, failure, checkpoint, takeaway), figure thiếu `caption`/hình, checkpoint thiếu `**Đáp án.**`, id trùng, khối lồng nhau hay loại khối sai; **cảnh báo** nếu thiếu `analogy`/`terms`/`example`. Xem `docs/content-format.md`.
-- **Không có lớp slide trong repo.** Đừng thêm cú pháp của công cụ trình bày (Slidev, MDX…) vào nội dung.
+- **Nội dung không chứa cú pháp của công cụ trình bày** (open-slide, Next.js, MDX, Slidev…). `web/` và `slide/` là hai dự án riêng, **không sửa `content/` để chiều theo chúng**; nếu cần thêm thông tin cho giao diện thì đổi định dạng khối ở `docs/content-format.md` rồi cập nhật `tools/sd.py`. Mỗi dự án có `AGENTS.md` riêng (do công cụ sinh); khi làm trong thư mục đó, đọc file đó trước.
 
 ## Việc thường gặp
 

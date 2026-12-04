@@ -63,11 +63,12 @@ Chỉ module có `level`. Lấy từ bảng "mức độ ưu tiên" của roadma
 
 Mỗi module có `source.md` chứa **trích nguyên văn** đoạn roadmap tương ứng (module nhận một *phần* của mục roadmap thì chứa cả mục, kèm ghi chú) (kèm đoạn tổng quan §2.x nếu có), và con trỏ dòng vào transcript video. Đây là nguyên liệu chỉ đọc, phục vụ truy vết; nội dung "chuẩn" nằm ở README và các bài. Các sơ đồ SVG/Mermaid có trong roadmap gốc được tách ra `assets/` của module làm hạt giống cho diagram.
 
-## Tầng hiển thị (web, về sau)
+## Tầng hiển thị (web và slide)
 
 - Nguồn của mỗi bài là `content.md`: Markdown thuần + các khối có kiểu (`scenario`, `problem`, `figure`, `checkpoint`, `interactive`…, xem `content-format.md`). Không có cú pháp của công cụ trình bày nào trong nội dung.
 - Mỗi loại khối tương ứng một thành phần giao diện sau này (tình huống và trực giác thành khung nổi bật, checkpoint thành câu hỏi có nút xem đáp án, thuật ngữ thành tooltip, figure có caption và alt-text, `interactive` thành widget theo spec). Nếu cần slide hoặc PDF thì sinh từ cùng nguồn.
-- Trang web (mục lục theo track/area/module, tìm kiếm, tiến độ, hiển thị bài) dựng được từ frontmatter và `content.md`; cố ý **chưa** làm để tập trung vào nội dung. Slidev đã được thử ở giai đoạn đầu và **đã bỏ**.
+- Trang web (mục lục theo track/area/module, tìm kiếm, tiến độ, hiển thị bài) dựng được từ frontmatter và `content.md`; cố ý **chưa** code để tập trung vào nội dung.
+- Hai dự án riêng ở gốc repo, mỗi dự án có `package.json` và trình quản lý gói pnpm riêng: `web/` (Next.js, App Router, TypeScript, Tailwind; khởi tạo bằng `create-next-app`) và `slide/` (open-slide, https://open-slide.dev, mỗi deck là `slide/slides/<id>/index.tsx` trên canvas 1920×1080; khởi tạo bằng `npx @open-slide/cli init`). Cả hai chỉ đọc `content/`, không ghi vào đó. Slidev đã được thử ở giai đoạn đầu và **đã bỏ**.
 
 ## Thứ không nằm trong `content/`
 
@@ -77,3 +78,5 @@ Mỗi module có `source.md` chứa **trích nguyên văn** đoạn roadmap tư�
 | `templates/` | khuôn file mới (placeholder `{{…}}` và dòng nháp `TODO:`) |
 | `tools/` | `sd.py` — công cụ dòng lệnh (chỉ cần Python ≥ 3.9, không phụ thuộc thư viện ngoài) |
 | `STATUS.md` | bảng tiến độ tự sinh |
+| `web/` | dự án web Next.js (mới khởi tạo, chưa code); đọc `content/` |
+| `slide/` | dự án slide open-slide (mới khởi tạo, chưa code); đọc `content/` |

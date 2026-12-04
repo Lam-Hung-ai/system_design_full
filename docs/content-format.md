@@ -1,6 +1,6 @@
 # Định dạng nội dung bài học (`content.md`)
 
-`content.md` là **bài học viết ra**, độc lập với cách trình bày. Đích cuối là trang web (bài đọc có hình và tương tác); nếu cần slide hay PDF thì sinh ra từ cùng file này. Vì vậy file chỉ dùng **Markdown thuần + các khối có kiểu**; không có cú pháp của công cụ nào (Slidev, MDX, Vue…).
+`content.md` là **bài học viết ra**, độc lập với cách trình bày. Đích cuối là trang web (bài đọc có hình và tương tác); slide (open-slide, thư mục `slide/`) và PDF cũng sinh ra từ cùng file này. Vì vậy file chỉ dùng **Markdown thuần + các khối có kiểu**; không có cú pháp của công cụ nào (Slidev, MDX, Vue…).
 
 ## Cú pháp khối
 

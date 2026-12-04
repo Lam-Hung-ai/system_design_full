@@ -1,6 +1,6 @@
 # Khoá học System Design — kho nội dung
 
-Kho này là **nguồn sự thật** cho nội dung khoá học System Design (tiếng Việt): kế hoạch, nghiên cứu, nội dung bài học, bài tập. Nội dung viết độc lập với cách trình bày (web sẽ dựng sau). Cả người và AI agent cùng làm việc trên đó, nên mọi thứ là file văn bản (Markdown) trong một cây thư mục có quy ước chặt.
+Kho này là **nguồn sự thật** cho nội dung khoá học System Design (tiếng Việt): kế hoạch, nghiên cứu, nội dung bài học, bài tập. Nội dung viết độc lập với cách trình bày; web (`web/`) và slide (`slide/`) là hai dự án riêng dựng từ nội dung. Cả người và AI agent cùng làm việc trên đó, nên mọi thứ là file văn bản (Markdown) trong một cây thư mục có quy ước chặt.
 
 ## Cấu trúc trong 30 giây
 
@@ -18,6 +18,8 @@ docs/        quy ước, quy trình, style guide, báo cáo độ phủ
 templates/   khuôn cho track / area / module / lesson
 tools/sd.py  công cụ: validate, sync, tree, new-area, new-module, new-lesson, scaffold
 STATUS.md    bảng tiến độ (tự sinh)
+web/         dự án web (Next.js) — mới khởi tạo, chưa code
+slide/       dự án slide (open-slide) — mới khởi tạo, chưa code
 ```
 
 **Bốn loại node: track → area → module → lesson**, độ sâu linh hoạt: `area` là thư mục lớn chỉ chứa module/area khác; `module` là nhóm kiến thức chứa bài học; mỗi `lesson` = một bài học ~30–45 phút.
@@ -32,7 +34,7 @@ python3 tools/sd.py scaffold hld/scale-and-performance/caching/cache-patterns   
 python3 tools/sd.py sync                 # cập nhật STATUS.md và các bảng tự sinh
 ```
 
-Bài mẫu đầy đủ (đọc để thấy cấu trúc nội dung): [content.md của cache-patterns](content/10-hld/03-scale-and-performance/03-caching/02-cache-patterns/content.md). Chưa có trang web; dựng sau từ nội dung.
+Bài mẫu đầy đủ (đọc để thấy cấu trúc nội dung): [content.md của cache-patterns](content/10-hld/03-scale-and-performance/03-caching/02-cache-patterns/content.md). Web và slide mới được khởi tạo (xem `web/README.md`, `slide/README.md`), chưa có code; sẽ dựng từ nội dung.
 
 ## Đọc tiếp
 
