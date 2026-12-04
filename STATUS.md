@@ -5,16 +5,16 @@
 ## Tổng quan
 
 - Track: **6** · Area: **13** · Module: **74** · Bài học: **315**
-- Bài theo trạng thái: `planned` 310 · `briefed` 0 · `outlined` 0 · `drafted` 1 · `reviewed` 4 · `done` 0
+- Bài theo trạng thái: `planned` 307 · `briefed` 0 · `outlined` 0 · `drafted` 4 · `reviewed` 4 · `done` 0
 - Module đã chốt kế hoạch bài (`lesson_plan: ready`): **74/74**
 
 ## 00 · Nhập môn System Design (`intro`)
 
 | Module | Level | Kế hoạch | Bài | planned | briefed | outlined | drafted | reviewed | done | Khái niệm |
 |--------|-------|----------|-----|---|---|---|---|---|---|-----------|
-| `intro/what-is-system-design` | 1 | `ready` | 1 | 1 | · | · | · | · | · | — |
-| `intro/design-process` | 1 | `ready` | 1 | 1 | · | · | · | · | · | — |
-| `intro/learning-roadmap` | 1 | `ready` | 1 | 1 | · | · | · | · | · | — |
+| `intro/what-is-system-design` | 1 | `ready` | 1 | · | · | · | 1 | · | · | — |
+| `intro/design-process` | 1 | `ready` | 1 | · | · | · | 1 | · | · | — |
+| `intro/learning-roadmap` | 1 | `ready` | 1 | · | · | · | 1 | · | · | — |
 
 ## 10 · High-Level Design (HLD) (`hld`)
 

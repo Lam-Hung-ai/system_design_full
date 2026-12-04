@@ -27,7 +27,7 @@ Bài mở đầu khoá học: phân biệt viết code với thiết kế hệ t
 <!-- sd:begin lessons -->
 | # | Bài | Trạng thái | Phút | Khái niệm |
 |---|-----|-----------|------|-----------|
-| 01 | [System Design là gì? HLD và LLD](01-overview/README.md) | `planned` | 30 |  |
+| 01 | [System Design là gì? HLD và LLD](01-overview/README.md) | `drafted` | 30 |  |
 <!-- sd:end lessons -->
 
 ## Độ bao phủ khái niệm
