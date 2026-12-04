@@ -31,3 +31,11 @@ pnpm sync:skills
 ```
 
 `pnpm dev` will also detect drift on startup and offer to sync. `pnpm sync:skills --dry-run` (via `pnpm exec open-slide sync:skills --dry-run`) previews changes without writing.
+
+## Kit dùng chung của khoá học (`kit/`)
+
+Khác với mặc định của open-slide, workspace này có `kit/` (ngoài `slides/`) chứa bộ thành phần, cảnh minh hoạ SVG và CSS dùng chung cho mọi deck của khoá System Design. Deck vẫn là `slides/<id>/index.tsx` + `assets/`, nhưng **import kit bằng `../../kit`** thay vì tự viết lại thành phần/phong cách. Đọc `docs/slide-guide.md` ở gốc repo (phong cách, API kit, quy ước, quy trình) và xem deck mẫu `slides/kit-demo/` trước khi viết. Không sửa `kit/` khi chỉ làm một deck; muốn đổi giao diện chung thì sửa kit rồi chụp lại các deck.
+
+## Taste-skill
+
+Dự án có plugin `taste-skill` (skill `design-taste-frontend`, khai báo ở `.claude/settings.json` ở gốc repo). Đó là skill thiết kế **website**: với slide chỉ lấy nguyên tắc và các tham chiếu về sơ đồ, chuyển động, nền, bố cục (xem mục "Taste-skill" trong `docs/slide-guide.md` ở gốc repo để biết phần nào dùng, phần nào không). Không dùng quy trình trang web của nó (`starter.html`, `gate.mjs`).
