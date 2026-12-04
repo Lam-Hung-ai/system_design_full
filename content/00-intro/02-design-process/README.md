@@ -28,7 +28,7 @@ Cho học viên một quy trình lặp lại được (8 bước tổng quát, 1
 <!-- sd:begin lessons -->
 | # | Bài | Trạng thái | Phút | Khái niệm |
 |---|-----|-----------|------|-----------|
-| 01 | [Quy trình phân tích & thiết kế một hệ thống](01-design-framework/README.md) | `planned` | 40 |  |
+| 01 | [Quy trình phân tích & thiết kế một hệ thống](01-design-framework/README.md) | `drafted` | 40 |  |
 <!-- sd:end lessons -->
 
 ## Độ bao phủ khái niệm

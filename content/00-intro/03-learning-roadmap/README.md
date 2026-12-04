@@ -30,7 +30,7 @@ Giúp học viên chọn thứ tự học theo mức ưu tiên và dựng đúng
 <!-- sd:begin lessons -->
 | # | Bài | Trạng thái | Phút | Khái niệm |
 |---|-----|-----------|------|-----------|
-| 01 | [Lộ trình học & tư duy đúng khi học System Design](01-roadmap-and-mindset/README.md) | `planned` | 25 |  |
+| 01 | [Lộ trình học & tư duy đúng khi học System Design](01-roadmap-and-mindset/README.md) | `drafted` | 25 |  |
 <!-- sd:end lessons -->
 
 ## Độ bao phủ khái niệm
