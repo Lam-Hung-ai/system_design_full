@@ -141,8 +141,8 @@ export const KIT_CSS = `
   background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.025));border:1px solid rgba(255,255,255,.12);
   backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 30px 60px -36px rgba(0,0,0,.95),inset 0 1px 0 rgba(255,255,255,.08);color:var(--k-text)}
 .k-node[data-tone]{border-color:color-mix(in oklab,var(--tc) 55%,transparent);box-shadow:0 30px 60px -36px rgba(0,0,0,.95),0 0 46px -14px var(--tc),inset 0 1px 0 rgba(255,255,255,.08)}
-.k-node-l{font-size:32px;line-height:1.15;font-weight:500;letter-spacing:-.005em}
-.k-node-s{font:500 22px/1.2 var(--k-mono);letter-spacing:.06em;color:var(--k-muted)}
+.k-node-l{font-size:32px;line-height:1.15;font-weight:500;letter-spacing:-.005em;max-width:calc(100% - 24px);text-wrap:balance}
+.k-node-s{font:500 22px/1.2 var(--k-mono);letter-spacing:.06em;color:var(--k-muted);max-width:calc(100% - 28px);overflow-wrap:anywhere;text-wrap:balance}
 .k-node[data-size="lg"] .k-node-l{font-size:38px}
 .k-node[data-size="sm"] .k-node-l{font-size:28px}
 
@@ -161,7 +161,8 @@ export const KIT_CSS = `
 .k-bar-t{position:relative;flex:1;height:30px;border-radius:999px;background:rgba(255,255,255,.06)}
 .k-bar-f{position:absolute;left:0;top:0;bottom:0;border-radius:999px;transform-origin:left center;background:linear-gradient(90deg,color-mix(in oklab,var(--tc) 30%,transparent),var(--tc));box-shadow:0 0 28px -6px var(--tc)}
 .k-bar-v{position:absolute;top:0;bottom:0;display:flex;align-items:center;font:500 34px/1 var(--k-mono);color:var(--k-text);white-space:nowrap;font-variant-numeric:tabular-nums}
-.k-bar-v[data-in="1"]{color:#07080B;font-weight:600}
+.k-bar-v[data-in="1"]{color:#07080B;font-weight:600;text-shadow:0 0 5px var(--tc),0 0 10px var(--tc)}
+.k-bar-v[data-in="0"]{text-shadow:0 0 4px #07080B,0 0 9px #07080B,0 0 16px #07080B}
 .k-mark{position:absolute;top:-6px;bottom:-6px;width:0;border-left:2px dashed var(--tc)}
 .k-mark>span{position:absolute;top:-44px;left:0;transform:translateX(-50%);font:500 24px/1 var(--k-mono);letter-spacing:.06em;color:var(--tc);white-space:nowrap}
 
@@ -175,7 +176,7 @@ export const KIT_CSS = `
 .k-cmp{display:grid;grid-template-columns:1fr 76px 1fr;gap:0 28px;align-items:stretch}
 .k-cmp-sep{position:relative}
 .k-cmp-sep>span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:76px;height:76px;border-radius:50%;display:grid;place-items:center;background:#0d0f16;border:1px solid rgba(255,255,255,.16)}
-.k-cmp-h{display:flex;align-items:center;gap:16px;font:500 28px/1 var(--k-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--tc)}
+.k-cmp-h{display:flex;align-items:center;gap:16px;font:500 28px/1.3 var(--k-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--tc)}
 .k-cmp-h>i{width:12px;height:12px;border-radius:50%;background:var(--tc);box-shadow:0 0 14px var(--tc)}
 .k-tbl{width:100%;border-collapse:collapse;font-size:var(--tbl-fs,36px);line-height:1.3}
 .k-tbl th{text-align:left;padding:0 26px 20px;font:500 var(--tbl-th,24px)/1 var(--k-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--k-muted);border-bottom:1px solid rgba(255,255,255,.18)}

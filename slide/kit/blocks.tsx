@@ -1,7 +1,7 @@
 import { Children, createContext, useContext } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { Icon, type IconName } from './icons';
-import { Glass, Label, Reveal, cv, useFitBox } from './stage';
+import { Glass, Label, Reveal, cv, formatVi, useFitBox } from './stage';
 import { type Tone, toneColor } from './style';
 
 /**
@@ -391,12 +391,16 @@ export function Ladder({
 
 /* ------------------------------------------------------------------ StackedBars */
 
-export type Segment = { value: number; tone?: Tone; label?: ReactNode };
-export type StackRow = { label: ReactNode; segments: Segment[]; text?: ReactNode; textTone?: Tone };
+export type Segment = { value: number; tone?: Tone; /** chữ ghi trong đoạn (vd số); xem thêm `showValues` */ label?: ReactNode };
+export type StackRow = { label: ReactNode; /** dòng phụ mono dưới nhãn */ sub?: ReactNode; segments: Segment[]; text?: ReactNode; textTone?: Tone };
+export type StackMark = { value: number; label?: ReactNode; tone?: Tone };
 
 /**
  * Thanh xếp chồng nhiều đoạn (vd tải ghi lặp + phần còn lại cho đọc ở mỗi node). Chiều dài đoạn = `value / max` của bề rộng thanh.
- * Mỗi hàng: nhãn | thanh | giá trị. Đoạn mọc lần lượt từ trái.
+ * Mỗi hàng: nhãn (+ `sub`) | thanh | giá trị. Đoạn mọc lần lượt từ trái.
+ *  - `segment.label` hoặc `showValues`: ghi chữ/số trong đoạn (chữ tối trên nền màu; đoạn quá hẹp thì bỏ chữ).
+ *  - `marks`: vạch ngưỡng đứt nét xuyên các hàng (vd sức chứa), nhãn ở trên hàng đầu.
+ *  - `labelSize`: cỡ chữ nhãn hàng (30).
  */
 export function StackedBars({
   rows,
@@ -407,6 +411,9 @@ export function StackedBars({
   gap = 26,
   delay = 0,
   textW = 190,
+  showValues = false,
+  marks = [],
+  labelSize = 30,
 }: {
   rows: StackRow[];
   max: number;
@@ -418,30 +425,63 @@ export function StackedBars({
   barH?: number;
   gap?: number;
   delay?: number;
+  showValues?: boolean;
+  marks?: StackMark[];
+  labelSize?: number;
 }) {
+  const hasText = rows.some((r) => r.text);
+  const segFs = Math.max(24, Math.min(34, Math.round(barH * 0.42)));
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap, width: '100%' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap, width: '100%', paddingTop: marks.some((m) => m.label) ? 44 : 0 }}>
       {rows.map((r, ri) => {
         let acc = 0;
         return (
           <div key={ri} className="k-in" style={cv({ display: 'flex', alignItems: 'center', '--d': `${delay + ri * 150}ms`, '--fy': '12px' })}>
-            <div style={{ width: labelW, fontSize: 30, color: 'var(--k-soft)', whiteSpace: 'nowrap' }}>{r.label}</div>
-            <div className="k-bar-t" style={{ flex: barW ? 'none' : 1, width: barW, height: barH, overflow: 'hidden' }}>
-              {r.segments.map((s, si) => {
-                const left = (acc / max) * 100;
-                const w = (s.value / max) * 100;
-                acc += s.value;
-                return (
-                  <div
-                    key={si}
-                    className="k-bar-f"
-                    style={cv({ left: `${left}%`, width: `${w}%`, borderRadius: 0, '--tc': toneColor(s.tone ?? 'accent'), '--d': `${delay + ri * 150 + 120 + si * 140}ms` })}
-                  />
-                );
-              })}
+            <div style={{ width: labelW, flex: 'none', paddingRight: r.sub ? 24 : 0 }}>
+              <div style={{ fontSize: labelSize, color: 'var(--k-soft)', lineHeight: 1.2, whiteSpace: r.sub ? undefined : 'nowrap' }}>{r.label}</div>
+              {r.sub ? <div style={{ font: '500 24px/1.2 var(--k-mono)', letterSpacing: '.04em', color: 'var(--k-muted)', marginTop: 6 }}>{r.sub}</div> : null}
             </div>
-            {r.text ? (
-              <div className="k-num" style={{ marginLeft: 24, minWidth: textW, fontSize: 30, whiteSpace: 'nowrap', color: toneColor(r.textTone ?? 'plain') }}>
+            <div style={{ position: 'relative', flex: barW ? 'none' : 1, width: barW, height: barH }}>
+              <div className="k-bar-t" style={{ position: 'absolute', inset: 0, height: barH, overflow: 'hidden' }}>
+                {r.segments.map((sg, si) => {
+                  const left = (acc / max) * 100;
+                  const w = (sg.value / max) * 100;
+                  acc += sg.value;
+                  const txt = sg.label ?? (showValues ? formatVi(sg.value) : null);
+                  return (
+                    <div key={si}>
+                      <div
+                        className="k-bar-f"
+                        style={cv({ left: `${left}%`, width: `${w}%`, borderRadius: 0, ...(txt !== null ? { borderRight: '2px solid #07080B' } : {}), '--tc': toneColor(sg.tone ?? 'accent'), '--d': `${delay + ri * 150 + 120 + si * 140}ms` })}
+                      />
+                      {txt !== null && w >= 6 ? (
+                        <div
+                          className="k-in k-num"
+                          style={cv({ position: 'absolute', left: `${left}%`, width: `${w}%`, top: 0, bottom: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: segFs, fontWeight: 600, color: '#07080B', whiteSpace: 'nowrap', overflow: 'hidden', '--d': `${delay + ri * 150 + 650 + si * 140}ms`, '--fy': '0px' })}
+                        >
+                          {txt}
+                        </div>
+                      ) : null}
+                    </div>
+                  );
+                })}
+              </div>
+              {marks.map((m, mi) => (
+                <div
+                  key={mi}
+                  className="k-in"
+                  style={cv({ position: 'absolute', left: `${(m.value / max) * 100}%`, top: -gap / 2, bottom: -gap / 2, borderLeft: `2px dashed ${toneColor(m.tone ?? 'warn')}`, pointerEvents: 'none', '--d': `${delay + 700}ms`, '--fy': '0px' })}
+                >
+                  {ri === 0 && m.label ? (
+                    <span style={{ position: 'absolute', top: -40, left: 0, transform: (m.value / max) > 0.85 ? 'translateX(-100%)' : 'translateX(-50%)', font: '500 24px/1 var(--k-mono)', letterSpacing: '.06em', color: toneColor(m.tone ?? 'warn'), whiteSpace: 'nowrap' }}>
+                      {m.label}
+                    </span>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+            {hasText ? (
+              <div className="k-num k-in" style={cv({ marginLeft: 24, minWidth: textW, fontSize: 30, whiteSpace: 'nowrap', color: toneColor(r.textTone ?? 'plain'), '--d': `${delay + ri * 150 + 200 + r.segments.length * 140 + 500}ms`, '--fy': '0px' })}>
                 {r.text}
               </div>
             ) : null}

@@ -6,6 +6,7 @@ import {
   Bars,
   Bullet,
   Checkpoint,
+  Columns,
   Chip,
   Compare,
   Credits,
@@ -34,16 +35,19 @@ import {
   Quote,
   Reveal,
   Row,
+  Scaled,
   SceneRacks,
   SceneHourglass,
   SceneShelves,
   ScenePhone,
   ServerRow,
+  Sequence,
   Stack,
   StackedBars,
   Stat,
   Table,
   Text,
+  Timeline,
   Toast,
   ToolCard,
   defineStage,
@@ -490,6 +494,135 @@ const PS_hourglass: Page = () => (
 
 /* ------------------------------------------------------------------ checkpoint, chốt, ghi công */
 
+
+/* ------------------------------------------------------------------ hình theo thời gian, cột, tuần tự (vòng 3) */
+
+const PT1: Page = () => (
+  <Page_ fill eyebrow="Timeline · cột theo thời gian" glow="tr" title={<>Sóng thử lại <Em>thưa dần</Em>, không tan</>}>
+    <Timeline
+      tmax={36}
+      ticks={[1, 3, 7, 15, 20, 31]}
+      tfmt={(t) => `${t} s`}
+      marks={[{ t: 20, label: 'server dậy' }]}
+      lanes={[
+        {
+          max: 11000,
+          yticks: [0, 5000, 10000],
+          spans: [{ from: 0, to: 20, label: 'server ngừng', tone: 'bad' }],
+          bars: [
+            { t: 1, value: 10000, tone: 'dim' },
+            { t: 3, value: 10000, tone: 'dim' },
+            { t: 7, value: 10000, tone: 'dim' },
+            { t: 15, value: 10000, tone: 'dim' },
+            { t: 31, value: 10000, tone: 'bad', label: '10.000' },
+          ],
+          levels: [{ value: 1000, from: 20, label: 'sức chứa', tone: 'warn' }],
+        },
+      ]}
+    />
+  </Page_>
+);
+
+const PT2: Page = () => (
+  <Page_ fill eyebrow="Timeline · đoạn, ngoặc, chấm" glow="c" title={<>Hai cửa sổ đúng luật, <Em>ranh giới</Em> lọt gấp đôi</>}>
+    <Timeline
+      tmax={120}
+      ticks={[0, 30, 60, 90, 120]}
+      tfmt={(t) => ['12:00:00', '12:00:30', '12:01:00', '12:01:30', '12:02:00'][t / 30]}
+      brackets={[{ from: 57, to: 63, label: '200 request < 2 s', tone: 'bad' }]}
+      lanes={[
+        { max: 100, bars: [{ t: 57, value: 100, tone: 'warn', w: 40, label: '+100' }, { t: 63, value: 100, tone: 'warn', w: 40, label: '+100' }], axis: false },
+        { h: 90, spans: [{ from: 0, to: 60, label: 'cửa sổ 1 · 100' }, { from: 60, to: 120, label: 'cửa sổ 2 · 100' }], axis: false },
+        { title: 'chấm: từng request', h: 80, tone: 'ok', dots: [8, 20, 33, 41, 52, 58, 59, 61, 62, 75, 96, 110].map((t, i) => ({ t, tone: i === 5 || i === 7 ? 'bad' : 'ok', stack: i % 2 })) },
+      ]}
+    />
+  </Page_>
+);
+
+const PT3: Page = () => (
+  <Page_ fill eyebrow="Columns · cột dọc" glow="bl" title={<>Chờ <Em>gấp đôi</Em> mỗi lần, tới trần</>}>
+    <Columns
+      max={13.5}
+      unit="s"
+      marks={[{ value: 10, label: 'CAP = 10 s' }]}
+      items={[...[0.1, 0.2, 0.4, 0.8, 1.6, 3.2, 6.4].map((v, i) => ({ value: v, label: `LẦN ${i + 1}`, sub: `#${i + 1}` })), { value: 10, label: 'LẦN 8', sub: '#8', tone: 'warn', over: 12.8 }]}
+    />
+  </Page_>
+);
+
+const PT4: Page = () => (
+  <Page_ fill eyebrow="Sequence · sơ đồ tuần tự" glow="tl" title={<>Đọc rồi ghi: <Em>hai bên cùng thấy 99</Em></>}>
+    <Sequence
+      actors={['Instance A', 'Store', 'Instance B']}
+      msgs={[
+        { from: 0, to: 1, text: 'GET count' },
+        { from: 1, to: 0, text: '99', ret: true },
+        { from: 2, to: 1, text: 'GET count' },
+        { from: 1, to: 2, text: '99', ret: true },
+        { from: 0, to: 1, text: 'SET 100', tone: 'warn' },
+        { from: 2, to: 1, text: 'SET 100', tone: 'warn' },
+      ]}
+      note="2 request qua, bộ đếm chỉ +1"
+    />
+  </Page_>
+);
+
+const PT5: Page = () => (
+  <Page_ fill eyebrow="StackedBars · số trong đoạn, vạch ngưỡng" glow="br" title={<>Bỏ theo ưu tiên: <Em>giữ đủ</Em> phần quan trọng</>}>
+    <StackedBars
+      max={1600}
+      labelW={420}
+      barH={84}
+      gap={56}
+      labelSize={36}
+      showValues
+      marks={[{ value: 1000, label: 'sức chứa 1.000' }]}
+      rows={[
+        { label: 'Nhu cầu', sub: 'tổng 1.500', segments: [{ value: 300, tone: 'ok' }, { value: 500, tone: 'accent' }, { value: 700, tone: 'dim' }], text: '1.500' },
+        { label: 'Bỏ ngẫu nhiên', sub: '≈ 66,7% mỗi loại', segments: [{ value: 200, tone: 'ok' }, { value: 333, tone: 'accent' }, { value: 467, tone: 'dim' }], text: 'mất 100', textTone: 'bad' },
+        { label: 'Bỏ theo ưu tiên', sub: 'mức thấp trước', segments: [{ value: 300, tone: 'ok' }, { value: 500, tone: 'accent' }, { value: 200, tone: 'dim' }], text: 'mất 0', textTone: 'ok' },
+      ]}
+    />
+  </Page_>
+);
+
+const PT6: Page = () => (
+  <Page_ fill eyebrow="Diagram · chọn cạnh vào/ra" glow="c" title={<>Vòng ba nút: <Em>mỗi mũi tên một cửa</Em></>}>
+    <Diagram
+      width={1500}
+      height={560}
+      nodes={[
+        { id: 'a', x: 750, y: 90, w: 380, label: 'Server quá tải', sub: 'trả lỗi / timeout', icon: 'server', tone: 'bad' },
+        { id: 'b', x: 1220, y: 450, w: 340, label: 'Client thử lại', icon: 'users', tone: 'warn' },
+        { id: 'c', x: 280, y: 450, w: 340, label: 'Tải tăng thêm', icon: 'chart', tone: 'warn' },
+      ]}
+      edges={[
+        { from: 'a', to: 'b', tone: 'bad', fromSide: 'r', toSide: 't' },
+        { from: 'b', to: 'c', tone: 'warn', fromSide: 'l', toSide: 'r', delay: -1 },
+        { from: 'c', to: 'a', tone: 'bad', fromSide: 't', toSide: 'l', delay: -2 },
+      ]}
+    />
+  </Page_>
+);
+
+const PT7: Page = () => (
+  <Page_ fill eyebrow="Scaled + LineChart bậc thang" glow="tl" title={<>Mức token: <Em>nạp đều</Em>, tới B thì dừng</>}>
+    <Scaled w={1680} h={560}>
+      <LineChart
+        width={1680}
+        height={560}
+        xmax={14}
+        ymax={5}
+        xticks={[0, 2, 4, 6, 8, 10, 12, 14]}
+        yticks={[0, 1, 2, 3, 4, 5]}
+        xfmt={(v) => `${v} s`}
+        xlabel="thời gian"
+        series={[{ name: 'token', pts: [[0, 0], [1, 1], [2, 2], [3, 3], [4, 4], [5, 5], [14, 5]], step: true, label: 'token' }]}
+      />
+    </Scaled>
+  </Page_>
+);
+
 const PC1: Page = () => (
   <Page_ eyebrow="Checkpoint 1" glow="c" align="top" title={<>Tính tay, rồi bấm <Em>→</Em></>}>
     <QA
@@ -568,6 +701,13 @@ export const notes: (string | undefined)[] = [
   'Hàng người xếp hàng thu nhỏ dần về quầy.',
   'Tủ hồ sơ nhiều ngăn; chip giữ nguyên chữ hoa/thường cho ký hiệu σ, κ.',
   'Đồng hồ cát: thời gian chờ chảy qua cổ hẹp.',
+  'Timeline với cột theo thời gian, vùng nền, vạch dọc và đường ngưỡng chỉ từ một thời điểm.',
+  'Timeline nhiều làn: cột, đoạn (cửa sổ), chấm; ngoặc phía trên.',
+  'Columns: cột dọc, vạch cap, cột cuối bị cắt (khung đứt cho giá trị lẽ ra).',
+  'Sequence: thông điệp hiện lần lượt từ trên xuống, hộp kết luận ở đáy.',
+  'StackedBars ghi số trong đoạn, nhãn có dòng phụ, vạch ngưỡng xuyên hàng.',
+  'Diagram với fromSide/toSide: vòng ba nút không còn hai mũi tên chung một điểm.',
+  'Scaled phóng một khung soạn tay; LineChart bậc thang và tên trục x đặt giữa.',
   'Cho học viên tính trước khi bấm tiếp để hiện đáp án.',
   'Câu hỏi dài: cỡ chữ tự co.',
   'Ba ý chốt và ghi công ảnh nằm trong luồng, không đè nội dung.',
@@ -575,5 +715,5 @@ export const notes: (string | undefined)[] = [
 
 export default [
   P1, P2, P3, P4, P5, P6, P7, P8, P9, P10, P11, P12, P13, P14, P15, P16, P17, P18, P19, P20, P21,
-  PS_big, PS_phone, PS_funnel, PS_kitchen, PS_queue, PS_shelves, PS_hourglass, PC1, PC2, PP,
+  PS_big, PS_phone, PS_funnel, PS_kitchen, PS_queue, PS_shelves, PS_hourglass, PT1, PT2, PT3, PT4, PT5, PT6, PT7, PC1, PC2, PP,
 ] satisfies Page[];

@@ -24,7 +24,7 @@ Màu có nghĩa cố định: **xanh dương/accent = thành phần, luồng bì
 
 ## Kit (`slide/kit/`)
 
-`import { … } from '../../kit'` trong deck. File: `style.ts` (tokens, CSS và nạp phông, tiêm một lần), `stage.tsx`, `icons.tsx`, `diagram.tsx`, `charts.tsx`, `scenes.tsx`, `index.ts`. Mẫu chuẩn và nơi xem tất cả thành phần: deck **`slide/slides/kit-demo/`** (`cd slide && pnpm dev`, mở `/s/kit-demo`).
+`import { … } from '../../kit'` trong deck. File: `style.ts` (tokens, CSS và nạp phông, tiêm một lần), `stage.tsx`, `icons.tsx`, `diagram.tsx`, `charts.tsx`, `timeline.tsx`, `scenes.tsx`, `index.ts`. Danh mục đầy đủ props: `slide/kit/README.md`. Mẫu chuẩn và nơi xem tất cả thành phần: deck **`slide/slides/kit-demo/`** (`cd slide && pnpm dev`, mở `/s/kit-demo`).
 
 | Thành phần | Để làm gì (props chính) |
 |------------|--------------------------|
@@ -44,6 +44,10 @@ Màu có nghĩa cố định: **xanh dương/accent = thành phần, luồng bì
 | `QueueFlow` | cảnh hàng đợi: chấm trôi vào, ô backlog, chấm ra, worker (`arrival service backlog capacity workers scale`) |
 | `Compare` | hai cột trước/sau trong hộp kính (`left`, `right`: `{label, tone, children}`) |
 | `Table` | bảng thanh lịch: `head`, `rows`, `hi` (hàng nhấn) |
+| `Timeline` | trục thời gian nhiều làn: đoạn (cửa sổ, vùng sự cố), cột theo thời điểm, chấm (từng request), đường giá trị, đường ngưỡng, vạch dọc `marks`, ngoặc `brackets` (`tmax`, `ticks`, `tfmt`, `lanes`) |
+| `Columns` | cột dọc + vạch cap; cột bị cắt có khung đứt tới giá trị "lẽ ra" (`items`, `max`, `marks`) |
+| `Sequence` | sơ đồ tuần tự (`actors`, `msgs`, `note`): race đọc-rồi-ghi, giao thức nhiều bước |
+| `Scaled` | phóng một khung soạn tay `w × h` cho vừa `Fit` |
 | `Photo` `SceneBackdrop` `Credits` | ảnh duotone phủ kín · đặt cảnh làm nền một bên · danh sách ghi công ảnh (trang cuối) |
 | `Icon` | icon đường nét (`ICON_NAMES`): user, users, phone, server, rack, database, queue, balancer, cloud, lock, clock, timer, bolt, chart, gauge, key, shield, cache, chip, worker, gear, file, copy, split, layers, expand, plus, minus, check, cross, alert, arrow, globe |
 
@@ -158,10 +162,10 @@ python3 tools/sd.py slide-rename [--apply]  # đổi tên deck khi số mục đ
 4. **Kiểm tra bằng mắt**: `cd slide && pnpm dev`, rồi từ gốc repo:
    ```bash
    # cần playwright-core: npm i --prefix /tmp/shoot playwright-core
-   NODE_PATH=/tmp/shoot/node_modules node tools/shoot-slide.mjs <id>            # ảnh trạng thái cuối, mỗi sheet 6 trang
+   NODE_PATH=/tmp/shoot/node_modules node tools/shoot-slide.mjs <id>            # ảnh trạng thái cuối: pNN.png + sheet-pAA-BB.png (6 trang/sheet)
    NODE_PATH=/tmp/shoot/node_modules node tools/shoot-slide.mjs <id> 3 3 --at=0,400,1200,2600   # chuyển động của trang 3
    ```
-   Route preview cố ý hiển thị trạng thái cuối, tĩnh; `--at` mở trang ở chế độ đang xem (route `/embed`), chụp theo mốc ms và in số loại vòng lặp vô hạn. Xem ảnh, sửa chữ tràn, hình chạm tiêu đề/chân trang, trang quá trống/quá đặc, dấu tiếng Việt bị cắt.
+   Route preview cố ý hiển thị trạng thái cuối, tĩnh; `--at` mở trang ở chế độ đang xem (route `/embed`), dừng mọi animation rồi tua tới từng mốc ms trước khi chụp (thấy cả hiệu ứng vào trang, không phụ thuộc tốc độ máy) và in số loại vòng lặp vô hạn. Sheet đặt tên theo dải trang nên chụp lại một dải không ghi đè dải khác; lỗi tạm của trình duyệt được tự thử lại (tối đa 3 lần); `OSD_URL` đổi địa chỉ dev server. Xem ảnh, sửa chữ tràn, hình chạm tiêu đề/chân trang, trang quá trống/quá đặc, dấu tiếng Việt bị cắt.
 5. Rà checklist:
    - [ ] một luận điểm mỗi trang, tiêu đề nêu luận điểm; hình chiếm ≥ 55%;
    - [ ] số liệu khớp `content.md` từng con số; không tuyên bố mới;
