@@ -64,10 +64,10 @@ Trả lời câu hỏi: đặt bản sao dữ liệu ở đâu, ai giữ nó đ�
 <!-- sd:begin lessons -->
 | # | Bài | Trạng thái | Phút | Khái niệm |
 |---|-----|-----------|------|-----------|
-| 01 | [Caching cơ bản: cache ở đâu, đo hiệu quả thế nào](01-caching-fundamentals/README.md) | `planned` | 30 | 10 |
-| 02 | [Cache patterns: ai nạp và ai ghi cache?](02-cache-patterns/README.md) | `drafted` | 35 | 5 |
-| 03 | [Loại bỏ và làm mới cache: eviction, invalidation, consistency](03-eviction-and-invalidation/README.md) | `planned` | 30 | 5 |
-| 04 | [Khi cache gây sự cố: stampede, penetration, avalanche](04-cache-failure-modes/README.md) | `planned` | 30 | 7 |
+| 01 | [Caching cơ bản: cache ở đâu, đo hiệu quả thế nào](01-caching-fundamentals/README.md) | `reviewed` | 35 | 10 |
+| 02 | [Cache patterns: ai nạp và ai ghi cache?](02-cache-patterns/README.md) | `reviewed` | 40 | 5 |
+| 03 | [Loại bỏ và làm mới cache: eviction, invalidation, consistency](03-eviction-and-invalidation/README.md) | `reviewed` | 40 | 5 |
+| 04 | [Khi cache gây sự cố: stampede, penetration, avalanche](04-cache-failure-modes/README.md) | `reviewed` | 40 | 7 |
 <!-- sd:end lessons -->
 
 ## Độ bao phủ khái niệm
