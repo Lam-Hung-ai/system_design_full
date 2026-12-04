@@ -5,7 +5,7 @@
 ## Tổng quan
 
 - Track: **6** · Area: **13** · Module: **74** · Bài học: **315**
-- Bài theo trạng thái: `planned` 310 · `briefed` 0 · `outlined` 0 · `drafted` 1 · `reviewed` 4 · `done` 0
+- Bài theo trạng thái: `planned` 306 · `briefed` 0 · `outlined` 0 · `drafted` 5 · `reviewed` 4 · `done` 0
 - Module đã chốt kế hoạch bài (`lesson_plan: ready`): **74/74**
 
 ## 00 · Nhập môn System Design (`intro`)
@@ -35,7 +35,7 @@
 | `hld/scale-and-performance/scalability` | 2 | `ready` | 4 | · | · | · | · | 4 | · | 14/14 |
 | `hld/scale-and-performance/load-balancing` | 2 | `ready` | 3 | 3 | · | · | · | · | · | 15/15 |
 | `hld/scale-and-performance/caching` | 2 | `ready` | 4 | 3 | · | · | 1 | · | · | 27/27 |
-| `hld/scale-and-performance/rate-limiting` | 3 | `ready` | 4 | 4 | · | · | · | · | · | 17/17 |
+| `hld/scale-and-performance/rate-limiting` | 3 | `ready` | 4 | · | · | · | 4 | · | · | 17/17 |
 | `hld/distributed-systems/consistency-and-cap` | 4 | `ready` | 3 | 3 | · | · | · | · | · | 16/16 |
 | `hld/distributed-systems/time-and-ordering` | 4 | `ready` | 3 | 3 | · | · | · | · | · | 8/8 |
 | `hld/distributed-systems/consensus-and-coordination` | 4 | `ready` | 3 | 3 | · | · | · | · | · | 10/10 |
