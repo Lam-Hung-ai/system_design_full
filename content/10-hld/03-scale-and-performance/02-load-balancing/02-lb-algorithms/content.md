@@ -272,9 +272,9 @@ Hai việc độc lập. **Trước hết:** có bắt buộc gắn khách với
 | # | Câu hỏi | Chọn |
 |---|---|---|
 | 1 | Server khác sức, hoặc muốn chia theo phần trăm (canary)? | **Weighted Round Robin** |
-| 3 | Thời lượng request hoặc kết nối khác nhau nhiều (báo cáo nặng, WebSocket, tải lên)? | **Least Connections** (kèm slow start nếu LB hỗ trợ; một số tài liệu khuyến nghị nó cho phiên dài hơn là request HTTP rất ngắn) |
-| 4 | Độ trễ giữa các server khác nhau rõ, và LB có cơ chế loại server lỗi? | **Least Response Time** (cẩn thận hố đen) |
-| 5 | Còn lại: server giống nhau, request nhẹ và tương tự | **Round Robin** |
+| 2 | Thời lượng request hoặc kết nối khác nhau nhiều (báo cáo nặng, WebSocket, tải lên)? | **Least Connections** (kèm slow start nếu LB hỗ trợ; một số tài liệu khuyến nghị nó cho phiên dài hơn là request HTTP rất ngắn) |
+| 3 | Độ trễ giữa các server khác nhau rõ, và LB có cơ chế loại server lỗi? | **Least Response Time** (cẩn thận hố đen) |
+| 4 | Còn lại: server giống nhau, request nhẹ và tương tự | **Round Robin** |
 
 Dù chọn gì, thuật toán chỉ chọn *trong số server đang khoẻ*; việc phát hiện server hỏng thuộc về health check (bài sau). Đây là công cụ chọn, không phải luật.
 :::

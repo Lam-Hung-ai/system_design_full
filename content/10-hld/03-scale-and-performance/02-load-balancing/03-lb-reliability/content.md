@@ -280,7 +280,7 @@ Cái giá: (1) **kết nối TCP đang mở có thể gãy** nếu đường đi
 | Tiêu chí | DNS-based | Anycast |
 |---|---|---|
 | Cách chọn vùng | trả IP khác nhau theo vị trí, sức khoẻ, trọng số | một IP được quảng bá từ nhiều vùng; mạng định tuyến tới vùng gần nhất |
-| Failover chậm vì | cache DNS: ≈ phát hiện + TTL (và resolver không tuân thủ) | định tuyến hội tụ (BGP): không dính TTL, nhưng thời gian biến thiên từ vài chục giây đến vài phút tuỳ mạng |
+| Failover chậm vì | cache DNS: ≈ phát hiện + TTL (và resolver không tuân thủ) | định tuyến hội tụ (BGP): không dính TTL, nhưng thời gian biến thiên rộng tuỳ mạng (nghiên cứu cũ: trung bình khoảng 3 phút, có khi tới 15 phút) |
 | Kiểm soát | cao (theo tải, trọng số, chính sách) | thấp (do định tuyến mạng quyết) |
 | Kết nối đang mở khi đổi vùng | giữ nguyên (đã có IP cụ thể) | có thể gãy nếu đường đổi giữa chừng |
 | Cần | nhà cung cấp DNS có GSLB | địa chỉ IP, BGP (thường qua CDN hoặc cloud) |
@@ -355,7 +355,7 @@ Ba cách hỏng đặc biệt cần nhớ: health check sâu **gỡ cả cụm**
 :::interactive{id="calc-health-check" kind="calculator"}
 **Mục đích:** để học viên tự đổi tham số health check và *thấy* thời gian phát hiện, số request lỗi và rủi ro flapping thay đổi thế nào.
 
-**Đầu vào:** chu kỳ thăm dò (giây); timeout (giây); unhealthy threshold; healthy threshold; tải mỗi server (request/giây); thời gian một người gỡ bằng tay (phút, để so sánh).
+**Đầu vào:** chu kỳ thăm dò (giây); timeout (giây); unhealthy threshold; healthy threshold; tải mỗi server (request/giây); số LB cùng thăm dò; thời gian một người gỡ bằng tay (phút, để so sánh).
 
 **Đầu ra:** thời gian phát hiện tối đa; số request lỗi trước khi gỡ; thời gian cần để nhận lại một server hồi phục; tải thăm dò mỗi server (thăm dò/giây); gợi ý "nên đặt healthy threshold lớn hơn unhealthy threshold để tránh flapping" khi ngược lại (chỉ là gợi ý, không phải luật); tỉ lệ giảm lỗi so với gỡ bằng tay.
 
@@ -370,7 +370,7 @@ Cửa hàng ở đầu bài (3 server, 900 request/giây), giờ với từng c�
 | Sự cố | Cơ chế | Kết quả |
 |---|---|---|
 | Server 2 treo | Health check chu kỳ 5 s, ngưỡng 3, timeout 2 s | ≤ 17 s; **5.100** request lỗi thay vì **216.000** |
-| Triển khai cắt khách | Draining 30 s, gỡ khỏi LB trước khi tắt | ≈ 0 request bị cắt. Tắt thẳng thì mỗi server (300 request/giây) mất khoảng 300 × 17 + 60 ≈ 5.160 request, cả đợt 3 server ≈ **15.480** |
+| Triển khai cắt khách | Draining 30 s, gỡ khỏi LB trước khi tắt | ≈ 0 request bị cắt. Tắt thẳng thì mỗi server (300 request/giây) mất khoảng 300 × 17 + 300 × 0,2 = 5.100 + 60 ≈ 5.160 request (60 là số request đang dở, giả định xử lý 0,2 giây như ví dụ draining), cả đợt 3 server ≈ **15.480** |
 | LB đơn tự khởi động lại | Cặp active-passive + VIP (hoặc LB cloud nhiều nút) | Failover vài giây thay vì sập 4 phút |
 | **Cái giá** | Máy LB dự phòng; tải thăm dò và nguy cơ flapping; cấu hình phức tạp hơn | |
 

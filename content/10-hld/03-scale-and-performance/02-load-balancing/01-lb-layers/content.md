@@ -29,13 +29,13 @@ Hãy nghĩ LB là **phòng thư của một toà nhà**.
 
 Bảo vệ ở quầy chỉ nhìn *phong bì* — số phòng, tên người nhận — rồi chuyển thư đi mà không bóc. Nhanh, nhưng không biết bên trong viết gì. Thư ký thì *bóc thư*, đọc nội dung ("gửi phòng Kế toán, việc hoá đơn"), rồi chuyển đúng bộ phận và có thể ghi chú lên phong bì. Thư niêm phong (TLS) chỉ bóc được nếu có chìa.
 
-**Chỗ phép ví dụ sai:** (a) LB Layer 4 không chỉ "ném thư qua cửa" — có loại vẫn nhận kết nối rồi gửi lại cho server (proxy TCP), chỉ là *không hiểu nội dung*; (b) chi phí thật nằm ở **CPU** bóc thư hàng nghìn lần mỗi giây, không phải ở việc "đọc"; (c) bóc xong, thư ký có thể niêm phong lại (re-encrypt) trước khi chuyển (re-encrypt, giải thích ở mục TLS).
+**Chỗ phép ví dụ sai:** (a) LB Layer 4 không chỉ "ném thư qua cửa" — có loại vẫn nhận kết nối rồi gửi lại cho server (proxy TCP), chỉ là *không hiểu nội dung*; (b) chi phí thật nằm ở **CPU** bóc thư hàng nghìn lần mỗi giây, không phải ở việc "đọc"; (c) bóc xong, thư ký có thể niêm phong lại trước khi chuyển (re-encrypt, giải thích ở mục TLS).
 :::
 
 :::terms
 - **Load balancer (LB)** — thành phần đứng trước một nhóm server, nhận request và chuyển mỗi request tới một server trong nhóm.
 - **Backend pool (nhóm server phía sau, còn gọi upstream hay cụm)** — tập server mà LB chia tải cho.
-- **Layer 4** — tầng thứ 4 (transport: TCP/UDP) trong mô hình các tầng mạng. Một LB Layer 4 chỉ dùng thông tin ở tầng này: địa chỉ IP, cổng, loại giao thức. Có hai kiểu: *chuyển tiếp gói* (giữ nguyên IP nguồn; một luồng TCP đi thẳng khách ↔ server) hoặc *proxy TCP* (hai kết nối nối đuôi nhau, server thấy IP của LB). Cả hai đều không đọc nội dung.
+- **Layer 4** — tầng thứ 4 (transport: TCP/UDP) trong mô hình các tầng mạng. Một LB Layer 4 chỉ dùng thông tin tới tầng này: địa chỉ IP (tầng 3), cổng và loại giao thức (tầng 4). Có hai kiểu: *chuyển tiếp gói* (giữ nguyên IP nguồn; một luồng TCP đi thẳng khách ↔ server) hoặc *proxy TCP* (hai kết nối nối đuôi nhau, server thấy IP của LB). Cả hai đều không đọc nội dung.
 - **Layer 7** — tầng application. Với web, đó là HTTP: method, đường dẫn (path), tên miền (Host), header, cookie, mã trạng thái. Một LB Layer 7 đọc và dùng các thông tin này.
 - **SNI** — tên miền mà khách muốn truy cập, gửi ở lời chào đầu tiên của TLS (chưa mã hoá), nên một số LB Layer 4 đọc được.
 - **WAF (web application firewall)** — tường lửa lọc request độc hại dựa trên nội dung HTTP.
