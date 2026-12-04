@@ -52,9 +52,9 @@ Trả lời câu hỏi: khi có nhiều server, ai quyết định request đi �
 <!-- sd:begin lessons -->
 | # | Bài | Trạng thái | Phút | Khái niệm |
 |---|-----|-----------|------|-----------|
-| 01 | [Load balancer ở tầng nào: Layer 4, Layer 7 và TLS termination](01-lb-layers/README.md) | `planned` | 30 | 3 |
-| 02 | [Chọn server nào: các thuật toán cân bằng tải](02-lb-algorithms/README.md) | `planned` | 40 | 6 |
-| 03 | [Cân bằng tải đáng tin cậy: health check, HA và đa vùng](03-lb-reliability/README.md) | `planned` | 40 | 5 |
+| 01 | [Load balancer ở tầng nào: Layer 4, Layer 7 và TLS termination](01-lb-layers/README.md) | `reviewed` | 30 | 3 |
+| 02 | [Chọn server nào: các thuật toán cân bằng tải](02-lb-algorithms/README.md) | `reviewed` | 40 | 6 |
+| 03 | [Cân bằng tải đáng tin cậy: health check, HA và đa vùng](03-lb-reliability/README.md) | `reviewed` | 40 | 5 |
 <!-- sd:end lessons -->
 
 ## Độ bao phủ khái niệm
