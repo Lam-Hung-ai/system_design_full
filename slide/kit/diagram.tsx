@@ -38,7 +38,13 @@ export type DEdge = {
   plain?: boolean;
   /** hệ số độ cong (0 = thẳng; mặc định 1) */
   curve?: number;
+  /** cạnh của nút nguồn/đích mà đường đi ra/vào (`l` trái, `r` phải, `t` trên, `b` dưới). Bỏ trống: tự chọn theo hướng.
+   *  Dùng khi hai đường chung một điểm (vd vòng ba nút A → B → C → A). */
+  fromSide?: DSide;
+  toSide?: DSide;
 };
+
+export type DSide = 'l' | 'r' | 't' | 'b';
 
 const SIZE = { sm: [200, 128], md: [268, 156], lg: [348, 196] } as const;
 
@@ -54,7 +60,46 @@ const bez = (P: [Pt, Pt, Pt, Pt], t: number): Pt => {
   ];
 };
 
-function geometry(a: DNode, b: DNode, curve: number): Geo {
+const NORMAL: Record<DSide, Pt> = { l: [-1, 0], r: [1, 0], t: [0, -1], b: [0, 1] };
+
+function port(n: DNode, side: DSide): Pt {
+  const [w, h] = [n.w ?? SIZE[n.size ?? 'md'][0], n.h ?? SIZE[n.size ?? 'md'][1]];
+  const GAP = 12;
+  if (side === 'l') return [n.x - w / 2 - GAP, n.y];
+  if (side === 'r') return [n.x + w / 2 + GAP, n.y];
+  if (side === 't') return [n.x, n.y - h / 2 - GAP];
+  return [n.x, n.y + h / 2 + GAP];
+}
+
+/** Cạnh mặc định mà `geometry` tự chọn (để chỉ cần ghi đè một đầu). */
+function autoSides(a: DNode, b: DNode): [DSide, DSide] {
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  if (Math.abs(dx) >= Math.abs(dy)) return dx >= 0 ? ['r', 'l'] : ['l', 'r'];
+  return dy >= 0 ? ['b', 't'] : ['t', 'b'];
+}
+
+function geometrySides(a: DNode, b: DNode, curve: number, fs: DSide, ts: DSide): Geo {
+  const [x1, y1] = port(a, fs);
+  const [x2, y2] = port(b, ts);
+  const k = Math.max(40, Math.hypot(x2 - x1, y2 - y1) * 0.5) * curve;
+  const [n1x, n1y] = NORMAL[fs];
+  const [n2x, n2y] = NORMAL[ts];
+  const c1x = x1 + n1x * k;
+  const c1y = y1 + n1y * k;
+  const c2x = x2 + n2x * k;
+  const c2y = y2 + n2y * k;
+  const mx = (x1 + 3 * c1x + 3 * c2x + x2) / 8;
+  const my = (y1 + 3 * c1y + 3 * c2y + y2) / 8;
+  const ang = (Math.atan2(y2 - c2y, x2 - c2x) * 180) / Math.PI;
+  return { d: `M${x1} ${y1} C${c1x} ${c1y} ${c2x} ${c2y} ${x2} ${y2}`, ex: x2, ey: y2, ang, mx, my, P: [[x1, y1], [c1x, c1y], [c2x, c2y], [x2, y2]] };
+}
+
+function geometry(a: DNode, b: DNode, curve: number, fs?: DSide, ts?: DSide): Geo {
+  if (fs || ts) {
+    const [da, db] = autoSides(a, b);
+    return geometrySides(a, b, curve, fs ?? da, ts ?? db);
+  }
   const [aw, ah] = [a.w ?? SIZE[a.size ?? 'md'][0], a.h ?? SIZE[a.size ?? 'md'][1]];
   const [bw, bh] = [b.w ?? SIZE[b.size ?? 'md'][0], b.h ?? SIZE[b.size ?? 'md'][1]];
   const dx = b.x - a.x;
@@ -144,7 +189,7 @@ export function Diagram({
           const a = byId[e.from];
           const b = byId[e.to];
           if (!a || !b) return null;
-          const g = geometry(a, b, e.curve ?? 1);
+          const g = geometry(a, b, e.curve ?? 1, e.fromSide, e.toSide);
           const lp = e.label ? labelPos(g, e.label, nodes) : ([0, 0] as Pt);
           const col = toneColor(e.tone ?? 'accent');
           const delay = 350 + i * 70;

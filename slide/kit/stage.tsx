@@ -70,6 +70,19 @@ export function useFitScale(w: number, h: number, max = 1.6, min = 0.5): number 
   return Math.max(min, Math.min(max, box.w / w, box.h / h));
 }
 
+/**
+ * Phóng cả một khung soạn tay `w × h` (SVG, sơ đồ đặt toạ độ px, nhóm thẻ) cho vừa hộp `<Fit>`, giữ tỉ lệ;
+ * ngoài `<Fit>` giữ nguyên cỡ. Thành phần kit bên trong nên đặt `scale={1}` để không tự phóng lần nữa.
+ */
+export function Scaled({ w, h, max = 1.35, min = 0.6, children }: { w: number; h: number; max?: number; min?: number; children?: ReactNode }) {
+  const s = useFitScale(w, h, max, min);
+  return (
+    <div style={{ width: w * s, height: h * s, margin: '0 auto' }}>
+      <div style={{ position: 'relative', width: w, height: h, transform: s === 1 ? undefined : `scale(${s})`, transformOrigin: '0 0' }}>{children}</div>
+    </div>
+  );
+}
+
 /* ------------------------------------------------------------------ Stage */
 
 type FooterProps = {

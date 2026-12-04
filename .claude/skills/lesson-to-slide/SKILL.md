@@ -5,7 +5,7 @@ description: Use when turning a finished course lesson (content/**/content.md) i
 
 # Từ bài học sang deck slide
 
-Một bài học = một deck trong `slide/slides/`. Deck **dựng từ `content.md`**, không phải nguồn sự thật: nội dung đổi thì deck sửa theo. Tài liệu gốc: `docs/slide-guide.md` (phong cách, bảng khối→trang, quy ước tên). Kit dùng chung: `slide/kit/` (API: `slide/kit/README.md` nếu có, nếu chưa thì `slide/kit/index.ts`; deck mẫu: `slide/slides/kit-demo/`). Quy tắc kỹ thuật của open-slide: `slide/AGENTS.md` và skill `slide-authoring` (`slide/.agents/skills/`).
+Một bài học = một deck trong `slide/slides/`. Deck **dựng từ `content.md`**, không phải nguồn sự thật: nội dung đổi thì deck sửa theo. Tài liệu gốc: `docs/slide-guide.md` (phong cách, bảng khối→trang, quy ước tên). Kit dùng chung: `slide/kit/` (API: `slide/kit/README.md` nếu có, nếu chưa thì `slide/kit/index.ts`; deck mẫu: `slide/slides/kit-demo/`). Hình theo thời gian, cột dọc, sơ đồ tuần tự đã có trong kit (`Timeline`, `Columns`, `Sequence`); chỉ tự vẽ SVG trong deck khi kit thật sự không có. Quy tắc kỹ thuật của open-slide: `slide/AGENTS.md` và skill `slide-authoring` (`slide/.agents/skills/`).
 
 ## Quy tắc đặt tên (bắt buộc)
 
@@ -23,10 +23,10 @@ Một bài học = một deck trong `slide/slides/`. Deck **dựng từ `content
 5. **Kiểm tra bằng mắt** (bắt buộc, không chỉ tin vào build). Dev server: `cd slide && pnpm dev` (mặc định `http://localhost:5173`). Chụp từ gốc repo (cần `npm i --prefix /tmp/shoot playwright-core` một lần):
    ```bash
    export NODE_PATH=/tmp/shoot/node_modules SHOOT_OUT=/tmp/slide-shots
-   node tools/shoot-slide.mjs <id-deck>                       # mọi trang, mỗi sheet 6 trang → $SHOOT_OUT/<id-deck>/sheet-K.png
-   node tools/shoot-slide.mjs <id-deck> 5 5 --at=0,400,1200,2600   # chuyển động của trang 5, in số loại vòng lặp vô hạn
+   node tools/shoot-slide.mjs <id-deck>                       # mọi trang → pNN.png + sheet-pAA-BB.png (6 trang/sheet, tên theo dải trang)
+   node tools/shoot-slide.mjs <id-deck> 5 5 --at=0,400,1200,2600   # dừng animation, tua tới từng mốc ms rồi chụp (thấy cả hiệu ứng vào trang); in số loại vòng lặp vô hạn
    ```
-   Xem từng sheet (Read ảnh): chữ tràn, dấu tiếng Việt bị cắt, nhãn đè đường/nút, trang quá trống hoặc quá đặc, ảnh quá tối, hình chạm tiêu đề/chân trang. Sửa rồi chụp lại tới khi ổn. Không dùng Playwright MCP khi nhiều agent chạy song song (một trình duyệt dùng chung).
+   Xem từng sheet (Read ảnh): chữ tràn, dấu tiếng Việt bị cắt, nhãn đè đường/nút, trang quá trống hoặc quá đặc, ảnh quá tối, hình chạm tiêu đề/chân trang. Sửa rồi chụp lại tới khi ổn; chụp lại một dải trang không ghi đè sheet của dải khác, lỗi tạm (`ERR_INSUFFICIENT_RESOURCES`) công cụ tự thử lại. Đặt `OSD_URL` nếu dev server không ở :5173. Không dùng Playwright MCP khi nhiều agent chạy song song (một trình duyệt dùng chung).
 6. **Checklist chất lượng.**
    - [ ] mỗi trang một luận điểm; tiêu đề nêu luận điểm; hình ≥ 55%;
    - [ ] số liệu khớp `content.md` từng con số; không tuyên bố mới; số giả định ghi "giả định";

@@ -49,10 +49,10 @@ Trả lời câu hỏi: làm sao giới hạn lượng request để bảo vệ 
 <!-- sd:begin lessons -->
 | # | Bài | Trạng thái | Phút | Khái niệm |
 |---|-----|-----------|------|-----------|
-| 01 | [Thuật toán rate limiting: bucket và window](01-limit-algorithms/README.md) | `planned` | 40 | 5 |
-| 02 | [Đưa rate limiter vào hệ thống: phân tán, vị trí và phản hồi](02-limiter-in-practice/README.md) | `planned` | 40 | 5 |
-| 03 | [Khi quá tải: load shedding, traffic shaping và ưu tiên request](03-overload-protection/README.md) | `planned` | 35 | 3 |
-| 04 | [Phía client: retry thế nào để không gây retry storm](04-retry-discipline/README.md) | `planned` | 30 | 3 |
+| 01 | [Thuật toán rate limiting: bucket và window](01-limit-algorithms/README.md) | `drafted` | 40 | 5 |
+| 02 | [Đưa rate limiter vào hệ thống: phân tán, vị trí và phản hồi](02-limiter-in-practice/README.md) | `drafted` | 40 | 5 |
+| 03 | [Khi quá tải: load shedding, traffic shaping và ưu tiên request](03-overload-protection/README.md) | `drafted` | 35 | 3 |
+| 04 | [Phía client: retry thế nào để không gây retry storm](04-retry-discipline/README.md) | `drafted` | 30 | 3 |
 <!-- sd:end lessons -->
 
 ## Độ bao phủ khái niệm

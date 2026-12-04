@@ -14,6 +14,7 @@ export {
   Fit,
   useFitBox,
   useFitScale,
+  Scaled,
   textLen,
   Photo,
   SceneBackdrop,
@@ -55,11 +56,13 @@ export {
   StackedBars,
   ToolCard,
 } from './blocks';
-export type { Segment, StackRow } from './blocks';
+export type { Segment, StackRow, StackMark } from './blocks';
 export { kitTransition, kitCoverTransition } from './transition';
 export { Diagram, LoadBalancerDiagram } from './diagram';
-export type { DNode, DEdge } from './diagram';
+export type { DNode, DEdge, DSide } from './diagram';
 export { Bars, LineChart, Meter, QueueFlow, Compare, Table } from './charts';
+export { Timeline, Columns, Sequence } from './timeline';
+export type { TLane, TSpan, TBar, TDot, TLevel, TMark, TBracket, ColItem, ColMark, SeqMsg } from './timeline';
 export type { BarItem, BarMark, Series, ChartMark, Side } from './charts';
 export {
   SceneRacks,

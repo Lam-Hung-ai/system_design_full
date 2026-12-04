@@ -90,6 +90,7 @@ export function Bars({
                 data-in={inside ? 1 : 0}
                 style={cv({
                   ...(inside ? { right: `calc(${100 - pct}% + 22px)` } : { left: `calc(${pct}% + 22px)` }),
+                  '--tc': toneColor(b.tone ?? 'accent'),
                   '--d': `${620 + i * 110}ms`,
                   '--fy': '0px',
                 })}
@@ -107,10 +108,11 @@ export function Bars({
 
 /* ------------------------------------------------------------------ LineChart */
 
-export type Series = { name: string; pts: [number, number][]; tone?: Tone; dashed?: boolean; label?: ReactNode };
+export type Series = { name: string; pts: [number, number][]; tone?: Tone; dashed?: boolean; label?: ReactNode; /** bậc thang: giữ giá trị tới điểm kế rồi nhảy */ step?: boolean };
 export type ChartMark = { x: number; y: number; label: ReactNode; tone?: Tone; dx?: number; dy?: number; anchor?: 'start' | 'middle' | 'end' };
 
-/** Đường vẽ dần; lưới hairline; `marks` đánh dấu điểm đáng chú ý. Toạ độ dữ liệu → pixel tự động. */
+/** Đường vẽ dần; lưới hairline; `marks` đánh dấu điểm đáng chú ý. Toạ độ dữ liệu → pixel tự động.
+ *  `xlabel`: tên trục x, đặt giữa, dưới hàng mốc (không đè mốc). `series[].step`: đường bậc thang. */
 export function LineChart({
   series,
   xmin = 0,
@@ -143,7 +145,7 @@ export function LineChart({
   const L = 96;
   const R = 150;
   const T = 24;
-  const B = 84;
+  const B = xlabel ? 124 : 84;
   const px = (x: number) => L + ((x - xmin) / (xmax - xmin)) * (width - L - R);
   const py = (y: number) => T + (1 - (y - ymin) / (ymax - ymin)) * (height - T - B);
   return (
@@ -162,12 +164,13 @@ export function LineChart({
         </text>
       ))}
       {xlabel ? (
-        <text className="k-ax" x={width - R} y={height - 6} textAnchor="end" style={{ fill: 'var(--k-faint)' }}>
+        <text className="k-ax" x={(L + width - R) / 2} y={height - 10} textAnchor="middle" style={{ fill: 'var(--k-faint)' }}>
           {xlabel}
         </text>
       ) : null}
       {series.map((s, i) => {
-        const d = s.pts.map(([x, y], j) => `${j ? 'L' : 'M'}${px(x).toFixed(1)} ${py(y).toFixed(1)}`).join(' ');
+        const pts = s.step ? s.pts.flatMap(([x, y], j, a) => (j < a.length - 1 ? [[x, y], [a[j + 1][0], y]] : [[x, y]]) as [number, number][]) : s.pts;
+        const d = pts.map(([x, y], j) => `${j ? 'L' : 'M'}${px(x).toFixed(1)} ${py(y).toFixed(1)}`).join(' ');
         const col = toneColor(s.tone ?? 'accent');
         const last = s.pts[s.pts.length - 1];
         return (
