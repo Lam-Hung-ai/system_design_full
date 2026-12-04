@@ -10,21 +10,28 @@ Chỉ dùng thư viện chuẩn của Python (>= 3.9). Chạy từ bất kỳ đ
     python3 tools/sd.py new-module <parent-id> <slug> --title "..." --level N   # parent = track hoặc area
     python3 tools/sd.py new-lesson <module-id> <slug> --title "..." [--covers "..."]...
     python3 tools/sd.py scaffold <lesson-id> [--files storyline,content,...]
+    python3 tools/sd.py slides [--track hld] [--module hld/scale-and-performance/scalability]   # bảng mã mục / deck slide
+    python3 tools/sd.py slide-new <lesson-id>        # tạo slide/slides/<deck-id>/index.tsx từ templates/slide/
+    python3 tools/sd.py slide-stamp <lesson-id>      # đánh dấu deck đã khớp content.md hiện tại
+    python3 tools/sd.py slide-rename [--apply]       # đổi tên deck khi số mục của bài đổi
 
 Quy ước đầy đủ: docs/structure.md, docs/schema.md, docs/workflow.md.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
+from datetime import datetime, timezone
 from dataclasses import dataclass, field
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTENT = ROOT / "content"
 TEMPLATES = ROOT / "templates"
+SLIDES = ROOT / "slide" / "slides"
 
 STATUSES = ["planned", "briefed", "outlined", "drafted", "reviewed", "done"]
 LEVELS = {1: "Bắt buộc", 2: "Rất quan trọng", 3: "Trung cấp", 4: "Nâng cao", 5: "Chuyên sâu"}
@@ -881,6 +888,313 @@ def scaffold_lesson(lesson: Node, files: list[str]) -> list[str]:
 
 
 # --------------------------------------------------------------------------- #
+# Slide: mã mục, id deck, header, kiểm tra độ cũ
+# --------------------------------------------------------------------------- #
+
+TRACK_LABEL = {"hld": "HLD", "lld": "LLD", "hld-cases": "HLD CASE", "lld-cases": "LLD CASE",
+               "interview": "INTERVIEW", "intro": "INTRO"}
+SLIDE_HEADER_KEYS = ("lesson", "code", "source", "content-sha")
+_HEADER_RE = re.compile(r"^//\s*(lesson|code|source|content-sha):\s*(.*?)\s*$")
+
+
+def lesson_numbers(n: Node) -> list[int]:
+    """Các số NN dọc đường từ sau track tới bài (area..., module, lesson), đã bỏ số 0 đầu."""
+    nums, p = [], n
+    while p is not None and p.kind != "track":
+        nums.append(int(p.prefix))
+        p = p.parent
+    return list(reversed(nums))
+
+
+def track_label(n: Node) -> str:
+    slug = root_track(n).slug
+    return TRACK_LABEL.get(slug, slug.upper().replace("-", " "))
+
+
+def lesson_num(n: Node) -> str:
+    """'3.1.1' — số mục của bài."""
+    return ".".join(str(x) for x in lesson_numbers(n))
+
+
+def lesson_code(n: Node) -> str:
+    """'HLD 3.1.1' — mã mục hiển thị trên slide."""
+    return f"{track_label(n)} {lesson_num(n)}"
+
+
+def deck_id(n: Node) -> str:
+    """'hld-03-01-01-scale-up-vs-out' — tên thư mục deck (số giữ 2 chữ số, khớp tiền tố thư mục)."""
+    nums, p = [], n
+    while p is not None and p.kind != "track":
+        nums.append(p.prefix)
+        p = p.parent
+    return "-".join([root_track(n).slug] + list(reversed(nums)) + [n.slug])
+
+
+def module_label(n: Node) -> str:
+    """Nhãn module ngắn cho chân trang: 'Scalability' (phần trước dấu gạch của title module; kit tự viết hoa)."""
+    mod = n
+    while mod is not None and mod.kind != "module":
+        mod = mod.parent
+    if mod is None:
+        return ""
+    title = str(mod.meta.get("title", mod.slug))
+    return re.split(r"\s[–—-]\s", title)[0].strip()
+
+
+def content_sha(n: Node) -> str | None:
+    f = n.path / "content.md"
+    if not f.is_file():
+        return None
+    return hashlib.sha256(f.read_bytes()).hexdigest()[:12]
+
+
+def content_source(n: Node) -> str:
+    return _rel(n.path / "content.md")
+
+
+def read_deck_header(index: Path) -> dict:
+    """Đọc các dòng `// khoá: giá trị` ở đầu file index.tsx (chỉ trong 12 dòng đầu)."""
+    hdr: dict = {}
+    try:
+        lines = index.read_text(encoding="utf-8").splitlines()[:12]
+    except OSError:
+        return hdr
+    for ln in lines:
+        m = _HEADER_RE.match(ln)
+        if m:
+            hdr[m.group(1)] = m.group(2)
+    return hdr
+
+
+def deck_pages(index: Path) -> int | None:
+    """Số trang = số phần tử của `export default [...]` (đếm đơn giản; None nếu không đọc được)."""
+    try:
+        m = re.search(r"export default \[([^\]]*)\]", index.read_text(encoding="utf-8"))
+    except OSError:
+        return None
+    if not m:
+        return None
+    return len([x for x in m.group(1).split(",") if x.strip()])
+
+
+def scan_decks() -> list[dict]:
+    """Mọi deck có header `// lesson:` (deck không có header — kit-demo, getting-started — bị bỏ qua)."""
+    out = []
+    if not SLIDES.is_dir():
+        return out
+    for d in sorted(p for p in SLIDES.iterdir() if p.is_dir()):
+        index = d / "index.tsx"
+        if not index.is_file():
+            continue
+        hdr = read_deck_header(index)
+        if "lesson" in hdr:
+            out.append({"dir": d, "index": index, "hdr": hdr})
+    return out
+
+
+def _js_str(s: str) -> str:
+    """Thoát chuỗi để nhét vào '...' của TypeScript."""
+    return s.replace("\\", "\\\\").replace("'", "\\'").replace("\n", " ")
+
+
+def deck_state(deck: dict, les: Node | None) -> list[str]:
+    """Danh sách vấn đề của deck so với bài (rỗng = ổn)."""
+    probs = []
+    if les is None:
+        return [f"header trỏ tới bài không tồn tại: {deck['hdr'].get('lesson')}"]
+    if deck["dir"].name != deck_id(les):
+        probs.append(f"tên thư mục lệch: là {deck['dir'].name!r}, mong đợi {deck_id(les)!r} (chạy `sd slide-rename --apply`)")
+    if deck["hdr"].get("code") != lesson_code(les):
+        probs.append(f"header code lệch: là {deck['hdr'].get('code')!r}, mong đợi {lesson_code(les)!r}")
+    sha = content_sha(les)
+    if sha and deck["hdr"].get("content-sha") != sha:
+        probs.append("deck cũ so với content.md (content.md đã đổi): cập nhật deck rồi chạy `sd slide-stamp "
+                     + les.id + "`")
+    return probs
+
+
+def validate_slides(tracks: list[Node], issues: Issues):
+    by_id = {n.id: n for n in walk(tracks) if n.kind == "lesson"}
+    for deck in scan_decks():
+        les = by_id.get(deck["hdr"].get("lesson", ""))
+        for pr in deck_state(deck, les):
+            issues.warn(deck["index"], pr)
+
+
+def stamp_header(text: str, values: dict) -> str:
+    """Ghi/thay 4 dòng header chuẩn ở đầu file; giữ nguyên phần còn lại."""
+    lines = text.splitlines(keepends=True)
+    i = 0
+    while i < len(lines) and _HEADER_RE.match(lines[i].rstrip("\n")):
+        i += 1
+    new = [f"// {k}: {values[k]}\n" for k in SLIDE_HEADER_KEYS]
+    rest = lines[i:]
+    # header lạc chỗ (không liền ở đầu file): bỏ các dòng header cũ trong 12 dòng đầu của phần còn lại
+    rest = [ln for j, ln in enumerate(rest) if not (j < 12 and _HEADER_RE.match(ln.rstrip("\n")))]
+    return "".join(new + rest)
+
+
+def find_deck(les: Node) -> dict | None:
+    """Deck của bài: ưu tiên header `// lesson:`; nếu không có thì thư mục đúng tên mong đợi."""
+    for d in scan_decks():
+        if d["hdr"].get("lesson") == les.id:
+            return d
+    d = SLIDES / deck_id(les)
+    if (d / "index.tsx").is_file():
+        return {"dir": d, "index": d / "index.tsx", "hdr": read_deck_header(d / "index.tsx")}
+    return None
+
+
+def cmd_slide_new(args) -> int:
+    tracks = load_tree(Issues())
+    les = _find(tracks, args.lesson, "lesson")
+    did = deck_id(les)
+    target = SLIDES / did
+    existing = find_deck(les)
+    if existing or target.exists():
+        where = existing["dir"] if existing else target
+        print(f"ERROR  deck đã có: {_rel(where)}. Chưa tạo gì cả.")
+        return 1
+    if not (les.path / "content.md").is_file():
+        print(f"ERROR  bài {les.id} chưa có content.md (status: {les.status}). Viết nội dung trước.")
+        return 1
+    if STATUSES.index(les.status) < STATUSES.index("reviewed"):
+        print(f"warn   bài {les.id} mới ở status '{les.status}' (chưa reviewed): nội dung còn có thể đổi, deck sẽ phải sửa theo.")
+    question = str(les.meta.get("question", "")).strip()
+    values = {
+        "lesson": les.id,
+        "code": lesson_code(les),
+        "num": lesson_num(les),
+        "module": _js_str(module_label(les)),
+        "title": _js_str(str(les.meta.get("title", les.slug))),
+        "question": _js_str(question),
+        "source": content_source(les),
+        "sha": content_sha(les),
+        "created": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z"),
+    }
+    text = render_template(TEMPLATES / "slide" / "index.tsx", values)
+    target.mkdir(parents=True)
+    (target / "index.tsx").write_text(text, encoding="utf-8")
+    print(f"Đã tạo {_rel(target)}/index.tsx  ({values['code']})")
+    print("Việc tiếp theo: viết các trang `// ✎`, chụp kiểm tra (tools/shoot-slide.mjs), rồi `sd slide-stamp "
+          + les.id + "`.")
+    return 0
+
+
+def cmd_slides(args) -> int:
+    tracks = load_tree(Issues())
+    decks = scan_decks()
+    rows, with_deck, stale = [], 0, 0
+    for les in lessons_of(tracks):
+        if args.track and root_track(les).id != args.track:
+            continue
+        if args.module and not (les.parent and les.parent.id == args.module):
+            continue
+        d = next((x for x in decks if x["hdr"].get("lesson") == les.id), None)
+        if d is None and (SLIDES / deck_id(les) / "index.tsx").is_file():
+            p = SLIDES / deck_id(les)
+            d = {"dir": p, "index": p / "index.tsx", "hdr": read_deck_header(p / "index.tsx")}
+        if d is None:
+            state, pages, name = "chưa có", "", deck_id(les)
+            if args.only_decks:
+                continue
+        else:
+            with_deck += 1
+            probs = deck_state(d, les) if "lesson" in d["hdr"] else ["không có header chuẩn"]
+            if any("cũ so với" in x for x in probs):
+                stale += 1
+            if not probs:
+                state = "mới"
+            elif any("cũ so với" in x for x in probs):
+                state = "CŨ"
+            elif any("tên thư mục" in x for x in probs):
+                state = "LỆCH TÊN"
+            else:
+                state = "LỆCH"
+            pages = str(deck_pages(d["index"]) or "")
+            name = d["dir"].name
+        rows.append((lesson_code(les), les.id, les.status, name, state, pages))
+    if not rows:
+        print("Không có bài nào khớp bộ lọc.")
+        return 0
+    head = ("MÃ", "BÀI", "STATUS", "DECK", "SLIDE", "TRANG")
+    widths = [max(len(str(r[i])) for r in rows + [head]) for i in range(6)]
+    for r in [head] + rows:
+        print("  ".join(str(c).ljust(widths[i]) for i, c in enumerate(r)).rstrip())
+    print(f"\n{len(rows)} bài; {with_deck} có deck ({stale} deck cũ so với content.md)")
+    return 0
+
+
+def cmd_slide_stamp(args) -> int:
+    tracks = load_tree(Issues())
+    les = _find(tracks, args.lesson, "lesson")
+    deck = find_deck(les)
+    if deck is None:
+        print(f"ERROR  chưa có deck cho {les.id} (mong đợi {_rel(SLIDES / deck_id(les))}). Dùng `sd slide-new`.")
+        return 1
+    sha = content_sha(les)
+    if sha is None:
+        print(f"ERROR  bài {les.id} chưa có content.md.")
+        return 1
+    values = {"lesson": les.id, "code": lesson_code(les), "source": content_source(les), "content-sha": sha}
+    text = deck["index"].read_text(encoding="utf-8")
+    new = stamp_header(text, values)
+    if new == text:
+        print(f"Không đổi: {_rel(deck['index'])} đã khớp ({sha}).")
+    else:
+        deck["index"].write_text(new, encoding="utf-8")
+        print(f"Đã đánh dấu {_rel(deck['index'])}: {lesson_code(les)}, content-sha {sha}")
+    if deck["dir"].name != deck_id(les):
+        print(f"warn   tên thư mục {deck['dir'].name!r} lệch mong đợi {deck_id(les)!r}: chạy `sd slide-rename --apply`.")
+    return 0
+
+
+def cmd_slide_rename(args) -> int:
+    tracks = load_tree(Issues())
+    by_id = {n.id: n for n in walk(tracks) if n.kind == "lesson"}
+    plan, bad = [], []
+    for deck in scan_decks():
+        les = by_id.get(deck["hdr"]["lesson"])
+        if les is None:
+            bad.append(f"{_rel(deck['dir'])}: bài {deck['hdr']['lesson']!r} không tồn tại (xoá deck hoặc sửa header)")
+            continue
+        want = deck_id(les)
+        if deck["dir"].name != want or deck["hdr"].get("code") != lesson_code(les):
+            plan.append((deck, les, want))
+    for b in bad:
+        print("warn   " + b)
+    if not plan:
+        print("Mọi deck đã đúng tên và mã mục." if not bad else "Không có deck nào cần đổi tên.")
+        return 0
+    taken = {d["dir"].name for d in scan_decks()}
+    for deck, les, want in plan:
+        old_dir, old_code, new_code = deck["dir"], deck["hdr"].get("code", ""), lesson_code(les)
+        arrow = f"{old_dir.name} → {want}" if old_dir.name != want else f"{old_dir.name} (giữ tên)"
+        print(f"{'ĐỔI' if args.apply else 'KẾ HOẠCH'}  {arrow}   mã: {old_code or '—'} → {new_code}")
+        if not args.apply:
+            continue
+        new_dir = SLIDES / want
+        if new_dir != old_dir and (new_dir.exists() or (want in taken and want != old_dir.name)):
+            print(f"ERROR  {_rel(new_dir)} đã tồn tại, bỏ qua {old_dir.name}")
+            continue
+        text = deck["index"].read_text(encoding="utf-8")
+        if old_code and old_code != new_code:
+            old_num, new_num = old_code.split(" ")[-1], lesson_num(les)
+            text = text.replace(old_code, new_code)
+            text = re.sub(r"(title:\s*')" + re.escape(old_num) + r" · ", lambda m: m.group(1) + new_num + " · ", text)
+        text = stamp_header(text, {"lesson": les.id, "code": new_code, "source": content_source(les),
+                                   "content-sha": deck["hdr"].get("content-sha", content_sha(les) or "")})
+        if new_dir != old_dir:
+            old_dir.rename(new_dir)
+            taken.discard(old_dir.name)
+            taken.add(want)
+        (new_dir / "index.tsx").write_text(text, encoding="utf-8")
+    if not args.apply:
+        print("\nChỉ là kế hoạch. Thêm --apply để thực hiện.")
+    return 0
+
+
+# --------------------------------------------------------------------------- #
 # CLI
 # --------------------------------------------------------------------------- #
 
@@ -889,6 +1203,7 @@ def cmd_validate(args) -> int:
     tracks = load_tree(issues)
     if tracks:
         validate(tracks, issues)
+        validate_slides(tracks, issues)
     for lvl, where, msg in issues.items:
         print(f"{'ERROR' if lvl == 'error' else 'warn '}  {where}: {msg}")
     ne, nw = len(issues.errors), len(issues.warnings)
@@ -1070,6 +1385,24 @@ def main(argv=None) -> int:
     p.add_argument("lesson", help="id bài, vd: hld/caching/cache-patterns")
     p.add_argument("--files", help="danh sách, vd: storyline,content (mặc định: tất cả)")
     p.set_defaults(fn=cmd_scaffold)
+
+    p = sub.add_parser("slides", help="bảng mã mục và trạng thái deck slide của từng bài")
+    p.add_argument("--track", help="chỉ một track, vd: hld")
+    p.add_argument("--module", help="chỉ một module, vd: hld/scale-and-performance/scalability")
+    p.add_argument("--only-decks", action="store_true", help="chỉ in bài đã có deck")
+    p.set_defaults(fn=cmd_slides)
+
+    p = sub.add_parser("slide-new", help="tạo deck slide cho một bài từ templates/slide/index.tsx")
+    p.add_argument("lesson", help="id bài, vd: hld/scale-and-performance/scalability/scale-up-vs-out")
+    p.set_defaults(fn=cmd_slide_new)
+
+    p = sub.add_parser("slide-stamp", help="ghi lại content-sha hiện tại vào header deck (deck đã khớp nội dung)")
+    p.add_argument("lesson")
+    p.set_defaults(fn=cmd_slide_stamp)
+
+    p = sub.add_parser("slide-rename", help="đổi tên deck khi số mục của bài đổi (mặc định chỉ in kế hoạch)")
+    p.add_argument("--apply", action="store_true", help="thực hiện đổi tên")
+    p.set_defaults(fn=cmd_slide_rename)
 
     args = ap.parse_args(argv)
     return args.fn(args)

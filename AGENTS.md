@@ -1,6 +1,6 @@
 # AGENTS.md — hướng dẫn cho AI agent
 
-Repo này soạn **nội dung khoá học System Design (tiếng Việt)**, dễ hiểu và trực quan; có hai lớp trình bày dựng từ nội dung: **web** (`web/`, Next.js) và **slide** (`slide/`, open-slide). Nguồn sự thật là cây thư mục `content/`; `web/` và `slide/` chỉ là lớp hiển thị, hiện mới khởi tạo, chưa có code. "Sản phẩm" chính vẫn là Markdown + công cụ kiểm tra `tools/sd.py`.
+Repo này soạn **nội dung khoá học System Design (tiếng Việt)**, dễ hiểu và trực quan; có hai lớp trình bày dựng từ nội dung: **web** (`web/`, Next.js) và **slide** (`slide/`, open-slide). Nguồn sự thật là cây thư mục `content/`; `web/` và `slide/` chỉ là lớp hiển thị: `web/` mới khởi tạo, chưa có code; `slide/` đã có deck cho module `scalability` (dựng thủ công từ `content.md`, phải cập nhật khi nội dung đổi). "Sản phẩm" chính vẫn là Markdown + công cụ kiểm tra `tools/sd.py`.
 
 ## Việc đầu tiên mỗi phiên
 
@@ -55,6 +55,7 @@ Rồi đọc `docs/workflow.md` (quy trình & điều kiện "xong"); nếu sắ
 | Tìm tài liệu đọc thêm cho một module | `docs/reading-list.md` (papers, bài báo; **chưa kiểm chứng**, ghi vào `research.md` khi dùng) |
 | Mảng AI/LLM và phỏng vấn | không có trong roadmap gốc; nguồn và mức tin cậy ở `docs/coverage-audit.md` mục 6b — số liệu/tên công nghệ AI phải kiểm chứng kỹ vì đổi nhanh |
 | Kiểm tra độ phủ so với nguồn chuẩn | `docs/coverage-audit.md` (khái niệm có dấu `+` là bổ sung ngoài roadmap gốc, nằm trong `added_concepts`) |
+| Làm slide cho một bài | skill `lesson-to-slide` (`.claude/skills/lesson-to-slide/SKILL.md`) + `docs/slide-guide.md`: `sd.py slides` (xem trạng thái) → `sd.py slide-new <id-bài>` (tạo `slide/slides/hld-03-01-01-scale-up-vs-out/` kèm header) → viết deck bằng kit → chụp kiểm tra `tools/shoot-slide.mjs` → `sd.py slide-stamp <id-bài>`. **Tên deck và mã mục (`HLD 3.1.1`) do công cụ đặt, đừng đặt tay**; đổi thứ tự bài thì `sd.py slide-rename --apply` |
 | Kiểm tra hình | Mermaid chỉ lỗi khi **hiển thị**: khi có công cụ dựng web phải xem thật từng hình; `validate` chỉ kiểm cú pháp khối |
 
 ## Phạm vi thay đổi

@@ -244,7 +244,7 @@ Chiều **scale in** (bớt server) cần cẩn trọng hơn nhiều: xem đoạ
 :::checkpoint{id="cp-gap" objective="3"}
 **Câu hỏi.** Đợt push 12:00 là **biết trước** (đội marketing lên lịch). Hôm nay ứng dụng chậm khởi động hơn: mất **5 phút** thay vì 2 phút, cộng ~1 phút phát hiện. Giả sử metric đếm request nên chỉ cần **một vòng** là đủ server. Với 2 server đang chạy và tải 3.000 req/s: (a) nếu đội **không làm gì trước đó** (chỉ chờ auto scaling), khoảng trống kéo dài bao lâu và bao nhiêu request bị ảnh hưởng? (b) Đội bàn việc hạ mục tiêu CPU từ 60% xuống 40% để "dư nhiều hơn". Cách nào phù hợp hơn với một cú sốc biết trước, vì sao?
 
-**Đáp án.** (a) 1 + 5 = **6 phút = 360 giây**; thiếu 3.000 − 1.000 = 2.000 req/s, nên ảnh hưởng khoảng `2.000 × 360 = 720.000` request — gấp đôi trường hợp 2 phút. (b) **Scale theo lịch** (tăng số server trước 12:00, ví dụ từ 11:50 để kịp khởi động) phù hợp hơn, vì ta *biết giờ* nên không cần trả tiền cho headroom cả ngày. Hạ mục tiêu xuống 40% chỉ làm cú sốc nhỏ dễ chịu hơn, không xoá khoảng trống nếu tải nhảy gấp 7,5 lần, mà còn đắt hơn nhiều.
+**Đáp án.** (a) 1 + 5 = **6 phút = 360 giây**; thiếu 3.000 − 1.000 = 2.000 req/s, nên ảnh hưởng khoảng `2.000 × 360 = 720.000` request — gấp đôi trường hợp 2 phút. (b) **Scale theo lịch** (tăng số server trước 12:00, ví dụ từ 11:50 để kịp khởi động) phù hợp hơn, vì ta *biết giờ* nên không cần trả tiền cho headroom cả ngày. Hạ mục tiêu xuống 40% chỉ làm cú sốc nhỏ dễ chịu hơn, không xoá khoảng trống nếu tải nhảy gấp 15 lần (từ 200 lên 3.000 req/s), mà còn đắt hơn nhiều.
 :::
 
 ## Bớt server êm: scale in mà không ai nhận ra

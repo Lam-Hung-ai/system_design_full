@@ -16,10 +16,10 @@ content/                              # TOÀN BỘ nội dung khoá học
   50-interview/                       # track: phỏng vấn System Design (HLD, LLD, AI, luyện tập)
 docs/        quy ước, quy trình, style guide, báo cáo độ phủ
 templates/   khuôn cho track / area / module / lesson
-tools/sd.py  công cụ: validate, sync, tree, new-area, new-module, new-lesson, scaffold
+tools/sd.py  công cụ: validate, sync, tree, new-area, new-module, new-lesson, scaffold, slides, slide-new, slide-stamp, slide-rename
 STATUS.md    bảng tiến độ (tự sinh)
 web/         dự án web (Next.js) — mới khởi tạo, chưa code
-slide/       dự án slide (open-slide) — mới khởi tạo, chưa code
+slide/       dự án slide (open-slide): mỗi bài một deck, hiện có 4 deck module scalability
 ```
 
 **Bốn loại node: track → area → module → lesson**, độ sâu linh hoạt: `area` là thư mục lớn chỉ chứa module/area khác; `module` là nhóm kiến thức chứa bài học; mỗi `lesson` = một bài học ~30–45 phút.
@@ -32,9 +32,11 @@ python3 tools/sd.py validate             # kiểm tra cấu trúc (chạy trư�
 python3 tools/sd.py new-lesson hld/scale-and-performance/caching cache-patterns --title "..." --covers "Cache Aside"
 python3 tools/sd.py scaffold hld/scale-and-performance/caching/cache-patterns   # sinh storyline/content/research/exercises
 python3 tools/sd.py sync                 # cập nhật STATUS.md và các bảng tự sinh
+python3 tools/sd.py slides               # mã mục (vd HLD 3.1.1) và trạng thái deck slide của từng bài (--module / --track để lọc)
+python3 tools/sd.py slide-new <id-bài>   # tạo deck slide/slides/hld-03-01-01-.../ từ templates/slide/ (còn: slide-stamp, slide-rename)
 ```
 
-Bài mẫu đầy đủ (đọc để thấy cấu trúc nội dung): [content.md của cache-patterns](content/10-hld/03-scale-and-performance/03-caching/02-cache-patterns/content.md). Web và slide mới được khởi tạo (xem `web/README.md`, `slide/README.md`), chưa có code; sẽ dựng từ nội dung.
+Bài mẫu đầy đủ (đọc để thấy cấu trúc nội dung): [content.md của cache-patterns](content/10-hld/03-scale-and-performance/03-caching/02-cache-patterns/content.md). Web mới khởi tạo, chưa code (`web/README.md`). Slide: xem `docs/slide-guide.md`; deck mẫu hoàn chỉnh ở `slide/slides/hld-03-01-*` (HLD 3.1.1–3.1.4).
 
 ## Đọc tiếp
 
@@ -45,6 +47,7 @@ Bài mẫu đầy đủ (đọc để thấy cấu trúc nội dung): [content.m
 | Biết một bài đi từ ý tưởng đến "xong" thế nào | [docs/workflow.md](docs/workflow.md) |
 | Viết nội dung cho dễ hiểu, trực quan | [docs/content-style-guide.md](docs/content-style-guide.md) |
 | Định dạng nội dung (các khối có kiểu) | [docs/content-format.md](docs/content-format.md) |
+| Làm slide từ nội dung bài (open-slide): quy trình, đặt tên deck theo mã mục `HLD 3.1.1` | [docs/slide-guide.md](docs/slide-guide.md), skill [lesson-to-slide](.claude/skills/lesson-to-slide/SKILL.md) |
 | Thống nhất thuật ngữ Việt/Anh | [docs/terminology.md](docs/terminology.md) |
 | Biết nguồn gốc & cách dùng tài liệu gốc | [docs/sources.md](docs/sources.md) |
 | Kế hoạch bài học: quy mô, điểm cần review | [docs/lesson-plans.md](docs/lesson-plans.md) |

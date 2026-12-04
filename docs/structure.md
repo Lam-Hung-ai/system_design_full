@@ -75,8 +75,8 @@ Mỗi module có `source.md` chứa **trích nguyên văn** đoạn roadmap tư�
 | Thư mục | Vai trò |
 |---------|---------|
 | `docs/` | quy ước chung cho cả dự án |
-| `templates/` | khuôn file mới (placeholder `{{…}}` và dòng nháp `TODO:`) |
-| `tools/` | `sd.py` — công cụ dòng lệnh (chỉ cần Python ≥ 3.9, không phụ thuộc thư viện ngoài) |
+| `templates/` | khuôn file mới (placeholder `{{…}}` và dòng nháp `TODO:`); `templates/slide/index.tsx` là khung deck slide (dùng bởi `sd.py slide-new`, dòng nháp `// ✎`) |
+| `tools/` | `sd.py` — công cụ dòng lệnh (chỉ cần Python ≥ 3.9, không phụ thuộc thư viện ngoài); `shoot-slide.mjs` — chụp trang slide để kiểm tra bằng mắt |
 | `STATUS.md` | bảng tiến độ tự sinh |
 | `web/` | dự án web Next.js (mới khởi tạo, chưa code); đọc `content/` |
-| `slide/` | dự án slide open-slide (mới khởi tạo, chưa code); đọc `content/` |
+| `slide/` | dự án slide open-slide: mỗi bài một deck `slide/slides/<track>-<NN>-…-<slug-bài>/` (vd `hld-03-01-01-scale-up-vs-out`, mã mục `HLD 3.1.1`; quy ước và lệnh `sd.py slide-*` ở `slide-guide.md`); đọc `content/` |

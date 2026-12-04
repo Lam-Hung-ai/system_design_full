@@ -279,7 +279,7 @@ Công thức: `speedup(8) = 1 ÷ (0,10 + 0,90 ÷ 8) = 1 ÷ 0,2125 ≈ 4,71`. Đ�
 
 :::tradeoff
 - **Đo và phân tích tốn công**, nhưng rẻ hơn nhiều so với mua thêm tài nguyên sai chỗ rồi trả tiền hằng tháng. Đừng đo khi tải còn xa giới hạn và không có triệu chứng: "tối ưu sớm" thứ chưa đo cũng là một dạng đoán.
-- **Headroom tốn tiền** (ví dụ chạy 62,5% thay vì 94% ở bước 2 của ví dụ trên), nhưng đổi lại sống sót qua đỉnh ngắn, một server hỏng hoặc một đợt khuyến mãi lệch dự báo. Chọn mức headroom theo giá của một lần sập, không theo cảm giác.
+- **Headroom tốn tiền** (ví dụ ở bước 2 của ví dụ trên cổng thanh toán chạy tới 94%, còn ở bước 4 các tầng chỉ chạy 50–62,5%), nhưng đổi lại sống sót qua đỉnh ngắn, một server hỏng hoặc một đợt khuyến mãi lệch dự báo. Chọn mức headroom theo giá của một lần sập, không theo cảm giác.
 - **Tối ưu mã làm mã phức tạp hơn.** Chỉ nên làm với chỗ đã đo là nút cổ chai, và dừng khi đạt mục tiêu có headroom. Điểm dừng hợp lý: khi chi phí của lần sửa kế tiếp lớn hơn giá trị của sức chứa nó mua thêm, hoặc khi bạn đang ở vùng "mỗi server thêm gần như không đổi gì".
 :::
 
