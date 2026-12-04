@@ -4,65 +4,59 @@ lesson: hld/scale-and-performance/caching/cache-patterns
 
 # Cache patterns: ai nạp và ai ghi cache?
 
-Cache làm trang web nhanh hơn, nhưng cache là một **bản sao**, và bản sao thì có thể lệch khỏi bản gốc. Bài này trả lời một câu hỏi thiết kế: khi dữ liệu thay đổi hoặc chưa có trong cache, *ai* chịu trách nhiệm nạp và ghi cache — ứng dụng hay chính lớp cache — và mỗi cách đổi lấy điều gì.
+Cache là một **bản sao**, và bản sao thì có thể lệch khỏi bản gốc. Bài này hỏi: khi dữ liệu thay đổi hoặc chưa có trong cache, *ai* nạp và ghi cache — ứng dụng hay lớp cache — và mỗi cách đổi lấy điều gì. Bài trước vẽ bản đồ nhiều tầng; ở đây ta thu hẹp vào một tầng: cache dùng chung đặt trước database, kiểu Redis (tầng L2 ở bài `caching-fundamentals`), gọi tắt là "cache".
 
 :::scenario
-Một sàn thương mại điện tử có trang chi tiết sản phẩm được xem rất nhiều — **giả định 10.000 lượt xem/giây** lúc cao điểm — trong khi giá chỉ đổi vài lần mỗi ngày. Lúc **10:00**, đội giá giảm một sản phẩm từ 100.000đ xuống 90.000đ.
+Một sàn thương mại điện tử có trang chi tiết sản phẩm được xem rất nhiều — **giả định 10.000 lượt xem/giây** cho toàn trang lúc cao điểm. Giá sản phẩm 42 nằm trong Redis với **TTL 1 giờ** (giả định).
 
-Đến **10:05**, nhiều khách vẫn thấy 100.000đ trên trang. Khi thanh toán, họ lại bị tính 90.000đ. Chăm sóc khách hàng nhận hàng loạt khiếu nại: "trang nói một giá, hoá đơn một giá".
+Lúc **10:00:00**, hai thứ gần như cùng lúc đổi giá sản phẩm này, mỗi thứ chạy trên một server ứng dụng khác nhau: một job tự động kết thúc khuyến mãi cũ và ghi giá 100.000đ (server của job đang bận nên mọi lệnh của nó chậm hơn vài chục mili-giây); ngay sau đó, đội giá dùng công cụ admin ghi giá khuyến mãi mới 90.000đ. Database nhận job trước, đội giá sau, nên giá đúng là **90.000đ**.
 
-Đội kỹ thuật kiểm tra: hệ thống *có* Redis, và code *có* cập nhật cache khi đổi giá. Không ai quên. Vậy sai ở đâu?
+Đến **10:05**, nhiều khách vẫn thấy 100.000đ trên trang, nhưng khi thanh toán lại bị tính 90.000đ. Cả hai đoạn code đều *có* cập nhật cache, Redis không báo lỗi, TTL 1 giờ chưa hết. Vậy sai ở đâu? (Tình huống dựng để học cơ chế; cuối bài ta phát lại đúng dòng thời gian này.)
 :::
 
 :::problem
-Hãy thử ba cách mà ai cũng nghĩ tới đầu tiên, và xem mỗi cách hỏng ra sao.
+Ba cách mà ai cũng nghĩ tới đầu tiên, mỗi cách hỏng một kiểu:
 
-1. **Không cache.** Mỗi lượt xem là một truy vấn database. Với 10.000 lượt/giây, database trở thành nút cổ chai: trang chậm, rồi quá tải.
-2. **Cache và không bao giờ cập nhật** (hoặc để hết hạn rất lâu). Nhanh, nhưng giá cũ nằm lại hàng giờ — chính là lỗi lúc 10:05.
-3. **Ghi database xong thì `SET` lại cache.** Nghe hợp lý, vì cache sẽ tươi ngay. Nhưng khi *hai người cùng sửa*, cache có thể kết thúc với giá trị **cũ hơn** database và giữ nguyên như vậy đến khi hết hạn (sẽ thấy ở phần Cache-Aside).
+1. **Không cache.** Mỗi lượt xem là một truy vấn database; 10.000 lượt/giây làm database quá tải.
+2. **Cache và không bao giờ cập nhật** (hoặc hết hạn rất lâu). Nhanh, nhưng giá cũ nằm lại hàng giờ.
+3. **Ghi database xong thì `SET` lại cache.** Nghe hợp lý, nhưng khi *hai người cùng sửa*, cache có thể kết thúc **cũ hơn** database (sẽ thấy ở phần Cache-Aside).
 
-Cả ba cách đều tránh né cùng một câu hỏi: **ai chịu trách nhiệm đưa dữ liệu vào cache, và cập nhật nó theo thứ tự nào?** Năm "pattern" dưới đây là năm câu trả lời khác nhau.
+Cả ba đều né hai câu hỏi: **khi đọc mà cache chưa có, ai nạp? Khi ghi, ai cập nhật cache, theo thứ tự nào?** Các pattern là những câu trả lời khác nhau.
 :::
 
 :::analogy
-Hãy nghĩ cache là **cuốn sổ ghi nhớ trên bàn làm việc**, còn database là **tủ hồ sơ ở phòng bên**.
-
-Cần một con số, bạn nhìn sổ trước vì nó ngay trước mặt. Không thấy trong sổ thì đi sang phòng bên lấy ở tủ rồi chép vào sổ cho lần sau. Nhưng nếu tủ hồ sơ được sửa mà sổ không được sửa theo, sổ sẽ **sai** — và bạn vẫn tin sổ vì nó nhanh.
-
-Năm pattern là năm cách phân công: *tự bạn chép sổ*, *nhờ thư ký chép sổ*, *sửa cả sổ và tủ cùng lúc*, *chỉ sửa tủ, bỏ qua sổ*, *sửa sổ trước, ghi tủ sau*.
+Cache là **cuốn sổ ghi nhớ trên bàn làm việc**, database là **tủ hồ sơ ở phòng bên**. Cần một con số, bạn nhìn sổ trước vì nó ngay trước mặt; không thấy thì sang phòng bên lấy ở tủ rồi chép vào sổ. Nếu tủ được sửa mà sổ không sửa theo, sổ **sai** — và bạn vẫn tin sổ vì nó nhanh.
 
 **Chỗ phép ví dụ sai:** cuốn sổ chỉ có một người sửa. Cache thật được dùng chung bởi *nhiều server ứng dụng chạy song song*, nên hai bên có thể sửa cùng lúc — chính là chỗ nảy sinh lỗi ở phần sau.
 :::
 
 :::terms
-- **Cache** — bản sao dữ liệu đặt ở nơi truy cập nhanh hơn nguồn gốc (ở đây: Redis trước database).
-- **Source of truth (nguồn sự thật)** — nơi giữ giá trị đúng cuối cùng; ở đây là database. Cache sai thì sửa cache; database sai thì mất dữ liệu.
-- **Cache hit / cache miss** — hit: có dữ liệu trong cache, trả ngay; miss: không có, phải lấy từ nguồn.
-- **TTL (time to live)** — thời gian sống của một key; hết TTL thì key tự bị xoá và lần đọc sau là miss.
-- **Stale data (dữ liệu cũ)** — dữ liệu trong cache khác với source of truth.
-- **Invalidate (làm mất hiệu lực)** — xoá key khỏi cache để lần đọc kế tiếp phải nạp lại giá trị mới.
+- **Source of truth (nguồn sự thật)** — nơi giữ giá trị đúng cuối cùng; ở đây là database (chính là "origin" của bài trước). Cache lệch thì nạp lại từ database là sửa được; mất dữ liệu ở database thì không lấy lại từ đâu.
+- **Invalidate (làm mất hiệu lực)** — xoá key khỏi cache để lần đọc kế tiếp là miss và nạp lại giá trị mới.
+- **`GET` / `SET` / `DEL`** — ba lệnh Redis: đọc một key, ghi đè giá trị của key, xoá key.
 - **Race condition** — kết quả phụ thuộc vào thứ tự xen kẽ của hai thao tác đồng thời (học kỹ ở LLD, module concurrency).
 :::
 
-## Hai câu hỏi tạo ra năm pattern
+## Hai câu hỏi tạo ra các pattern
 
 Mọi pattern trả lời hai câu hỏi độc lập: *khi **đọc** mà cache chưa có thì ai nạp?* và *khi **ghi** thì cache và database được cập nhật thế nào?*
 
-:::figure{id="fig-map" kind="table" caption="Năm pattern chỉ là các câu trả lời cho hai câu hỏi: đọc và ghi"}
-| | Câu hỏi | Ai chịu trách nhiệm | Pattern |
+:::figure{id="fig-map" kind="table" caption="Các pattern là câu trả lời cho hai câu hỏi độc lập: ai nạp khi đọc, và cập nhật thế nào khi ghi"}
+| | Câu hỏi | Cách trả lời | Pattern |
 |---|---|---|---|
 | **Đọc** | Miss thì ai nạp cache? | Ứng dụng tự nạp | **Cache-Aside** |
 | | | Lớp cache tự nạp | **Read-Through** |
-| **Ghi** | Ghi thế nào? | Ghi cache và DB cùng lúc, đồng bộ | **Write-Through** |
-| | | Ghi thẳng DB, bỏ qua cache | **Write-Around** |
-| | | Ghi cache trước, DB sau (bất đồng bộ) | **Write-Behind** |
+| **Ghi** | Ghi thì cache được cập nhật thế nào? | Ghi database rồi **xoá key** | nửa ghi của Cache-Aside |
+| | | Ghi cache và database cùng lúc, đồng bộ | **Write-Through** |
+| | | Ghi thẳng database, không đụng cache | **Write-Around** |
+| | | Ghi cache trước, database sau (bất đồng bộ) | **Write-Behind** |
 :::
 
-Trong thực tế người ta ghép một pattern đọc với một pattern ghi (ví dụ Cache-Aside + xoá key khi ghi, hoặc Read-Through + Write-Through).
+Người ta ghép một cách đọc với một cách ghi (ví dụ Read-Through + Write-Through).
 
 ## Cache-Aside: ứng dụng tự lo
 
-Đây là pattern phổ biến nhất. Ứng dụng là bên điều phối: nó hỏi cache trước, nếu miss thì tự đọc database rồi tự nạp lại cache. Còn gọi là *lazy loading* vì chỉ dữ liệu thật sự được đọc mới vào cache.
+Pattern phổ biến nhất. Ứng dụng là bên điều phối: hỏi cache trước, nếu miss thì tự đọc database rồi tự nạp lại cache. Còn gọi là *lazy loading* vì chỉ dữ liệu thật sự được đọc mới vào cache.
 
 :::figure{id="fig-aside-read" kind="sequence" caption="Cache-Aside, luồng đọc: hit trả ngay, miss thì ứng dụng tự đọc database rồi nạp cache"}
 ```mermaid {scale: 0.75}
@@ -74,15 +68,13 @@ sequenceDiagram
   alt cache hit
     C-->>App: dữ liệu
   else cache miss
-    C-->>App: (không có)
-    App->>DB: SELECT ... WHERE id = 42
+    C-->>App: không có
+    App->>DB: SELECT theo id 42
     DB-->>App: dữ liệu
-    App->>C: SET product:42 (kèm TTL)
+    App->>C: SET product:42 kèm TTL
   end
 ```
 :::
-
-Hãy xem một request đi qua với con số cụ thể, để thấy hit nhanh và miss chậm *chậm đến mức nào*.
 
 :::example{id="ex-trace"}
 **Giả định minh hoạ (không phải số đo):** một lần gọi cache mất **1 ms**, một truy vấn database mất **20 ms**.
@@ -92,87 +84,81 @@ Hãy xem một request đi qua với con số cụ thể, để thấy hit nhanh
 | Cache hit | đọc cache (1 ms) | **1 ms** |
 | Cache miss | đọc cache (1 ms) → đọc DB (20 ms) → ghi cache (1 ms) | **22 ms** |
 
-Độ trễ trung bình phụ thuộc vào *tỉ lệ hit* (hit ratio) `h`:
-
-`trung bình = h × 1 + (1 − h) × 22`  (ms)
+Bài trước tính miss gọn là 21 ms (bỏ qua bước ghi ngược vào cache); ở đây tính đủ đường nên là **22 ms**. Độ trễ trung bình theo hit ratio `h`: `trung bình = h × 1 + (1 − h) × 22` (ms).
 
 | Hit ratio | Độ trễ trung bình | Truy vấn xuống DB (trên 10.000 lượt/giây) |
 |---|---|---|
-| 50% | 11,5 ms | 5.000 / giây |
 | 90% | 3,1 ms | 1.000 / giây |
 | 99% | 1,21 ms | 100 / giây |
 
-Chú ý: tăng hit ratio từ 90% lên 99% chỉ giảm độ trễ trung bình hơn 2 lần, nhưng giảm tải database **10 lần**. Với database, mỗi phần trăm hit ratio ở vùng cao đều quý.
+Hit ratio 90% → 99%: độ trễ trung bình giảm hơn 2 lần, tải database giảm **10 lần**.
 :::
 
-:::interactive{id="calc-hit-ratio" kind="calculator"}
-**Mục đích:** để học viên tự kéo và *thấy* hit ratio quyết định độ trễ và tải database.
+:::checkpoint{id="cp-cost" objective="5"}
+**Câu hỏi.** Với giả định cache 1 ms, database 20 ms và 10.000 lượt/giây: (a) hit ratio 95% thì độ trễ trung bình và số truy vấn/giây xuống database là bao nhiêu? (b) Một lệnh ghi theo Write-Through báo thành công sau bao lâu, nếu ghi tuần tự cache rồi database?
 
-**Đầu vào:** hit ratio (0–100%, bước 1%); độ trễ cache (mặc định 1 ms); độ trễ database (mặc định 20 ms); lượt xem/giây (mặc định 10.000).
-
-**Đầu ra:** độ trễ trung bình; số truy vấn/giây xuống database; tỉ lệ giảm tải so với không cache. Tô màu cảnh báo khi tải xuống database vượt một ngưỡng người dùng đặt.
-
-**Công thức:** `trung_bình = h × t_cache + (1 − h) × (t_cache + t_db + t_cache)`; `tải_db = lượt_xem × (1 − h)`.
+**Đáp án.** (a) `0,95 × 1 + 0,05 × 22` = **2,05 ms**; tải database = 10.000 × 5% = **500 truy vấn/giây**. Miss phải tính đủ 22 ms (đọc cache + đọc DB + ghi cache), không phải 20 ms. (b) 1 ms + 20 ms = **21 ms** — chỉ hơn ghi thẳng database (20 ms) khoảng 1 ms.
 :::
 
-:::checkpoint{id="cp-hit-ratio" objective="5"}
-**Câu hỏi.** Với giả định cache 1 ms, database 20 ms và 10.000 lượt xem/giây: nếu hit ratio rơi từ 99% xuống 90%, tải lên database tăng gấp mấy lần?
+## Cache-Aside khi ghi: vì sao xoá, không `SET`
 
-**Đáp án.** Gấp **10 lần** (từ 100 lên 1.000 truy vấn/giây). Độ trễ trung bình chỉ tăng từ khoảng 1,21 ms lên 3,1 ms — người dùng ít thấy, nhưng database thì rất thấy. Đó là lý do hit ratio được theo dõi như một chỉ số sức khoẻ.
-:::
+Khi giá đổi, cache phải được làm cho đúng. Hai cách tự nhiên: **cập nhật** key bằng giá trị mới (`SET`), hoặc **xoá** key (`DEL`). Đây chính là chỗ lỗi lúc 10:05 nảy sinh.
 
-### Ghi dữ liệu: vì sao phải xoá, không phải cập nhật
-
-Khi giá đổi, cache phải được làm cho đúng. Hai cách tự nhiên: **cập nhật** key bằng giá trị mới, hoặc **xoá** key. Đây chính là chỗ lỗi lúc 10:05 nảy sinh.
-
-:::figure{id="fig-aside-race" kind="sequence" caption="Hai writer đồng thời: nếu SET đảo thứ tự, cache giữ giá cũ trong khi database đã có giá mới"}
+:::figure{id="fig-aside-race" kind="sequence" caption="Hai writer ở hai server: SET của job bị khựng nên đến sau, cache giữ giá cũ trong khi database đã có giá mới"}
 ```mermaid {scale: 0.6}
 sequenceDiagram
-  participant A as Writer A
-  participant B as Writer B
+  participant A as Job
+  participant B as Admin
   participant DB as Database
   participant C as Cache
-  A->>DB: ghi giá = 100
-  B->>DB: ghi giá = 90
-  B->>C: SET giá = 90
-  A->>C: SET giá = 100
-  Note over DB,C: DB=90 nhưng Cache=100 (cũ)
+  A->>DB: ghi giá = 100.000
+  B->>DB: ghi giá = 90.000
+  B->>C: SET giá = 90.000
+  Note over A: bị khựng 50 ms
+  A->>C: SET giá = 100.000
+  Note over DB,C: DB 90.000, Cache 100.000
 ```
 :::
 
-Đọc hình từ trên xuống: writer A và B cùng sửa giá. Database nhận A rồi B, nên giá cuối là 90 — đúng. Nhưng việc `SET` cache của hai người *xen kẽ ngược thứ tự*: B xong trước, A xong sau. Kết quả: cache nói 100 trong khi database nói 90, và cứ thế đến khi key hết TTL. Không có lỗi nào được báo; mọi thứ "chạy bình thường".
+Database thấy job rồi admin nên giữ 90.000 — đúng. Nhưng server của job bị khựng (thu gom rác, mạng chậm…) nên `SET` của nó đến *sau* `SET` của admin. Không lỗi nào được báo; cache giữ 100.000 đến hết TTL.
 
 :::steps
-**Cách an toàn cho Cache-Aside khi ghi:**
+**Cách ít rủi ro hơn cho Cache-Aside khi ghi:**
 
 1. Ghi vào **database** (source of truth).
-2. **Xoá** key trong cache (đừng `SET`).
+2. **Xoá** key trong cache (`DEL`), đừng `SET`.
 3. Lần đọc kế tiếp sẽ miss và nạp lại giá trị mới nhất từ database.
 
-Vì sao hiệu quả: xoá là thao tác **lặp lại được** — ai xoá trước hay sau cũng cho cùng kết quả (key không còn). Không còn "giá trị nào thắng" để đua nhau.
+**Vì sao xoá:** hai lần xoá, lần nào trước sau, kết quả đều là "không còn key". Có hai tính chất: *không phụ thuộc thứ tự* (cứu ta khỏi race ở trên) và *lặp lại vô hại* (paper Facebook về Memcache gọi là idempotent; giúp thử lại an toàn khi `DEL` lỗi).
 
-**Còn sót gì?** Vẫn có một cửa sổ race nhỏ ở *luồng đọc*: một request đọc database giá cũ, writer ghi và xoá key, rồi request đó nạp giá cũ vào cache. Hiếm, nhưng có. Cách giảm: đặt **TTL** hợp lý làm lưới an toàn, hoặc xoá lại sau một khoảng ngắn (delayed double delete). Phần này nâng cao hơn và sẽ gặp lại ở bài `eviction-and-invalidation`.
+**Vì sao database trước, xoá sau:** nếu xoá key *trước* khi ghi database, một người đọc xen vào giữa sẽ miss, đọc database vẫn còn giá cũ rồi nạp giá cũ vào cache — cache lại cũ.
+:::
+
+Cách này giảm rủi ro chứ không xoá sạch. Còn một cửa sổ nhỏ ở luồng đọc: người đọc R miss và lấy giá cũ từ database; writer W ghi giá mới và xoá key; rồi R mới nạp giá cũ vào cache. Cửa sổ dài cỡ thời gian đọc database cộng nạp cache (~21 ms), và **TTL** chặn hậu quả: chọn TTL bằng *độ cũ tối đa chấp nhận được* (ví dụ 60 giây) làm lưới an toàn. Xoá key lần nữa sau một khoảng trễ ngắn (**delayed double delete**) giảm thêm xác suất nhưng không loại bỏ, nhất là khi đọc từ **replica** (bản sao database cập nhật chậm hơn bản chính — *replica lag*). Chi tiết ở bài `eviction-and-invalidation`.
+
+:::example{id="ex-delete-cost"}
+**Xoá cũng có giá.** Giả định một sản phẩm bán chạy nhận **2.000 lượt đọc/giây** (một phần của 10.000 lượt/giây toàn trang). Sau `DEL`, key trống cho đến khi lượt miss đầu tiên nạp xong, mất 22 ms: trong khoảng đó có 2.000 × 0,022 = **44 request** cùng miss và cùng đổ xuống database *một truy vấn giống nhau*. Một key thì chịu được; nhiều key nóng cùng lúc thì không. Hiện tượng này (stampede) được chặn bằng single-flight ở bài `cache-failure-modes`.
 :::
 
 :::checkpoint{id="cp-delete-vs-set" objective="4"}
-**Câu hỏi.** Vì sao khi ghi dữ liệu với Cache-Aside, xoá key an toàn hơn `SET` giá trị mới?
+**Câu hỏi.** Vì sao khi ghi dữ liệu với Cache-Aside, xoá key an toàn hơn `SET` giá trị mới? Và nếu ứng dụng xoá key *trước* rồi mới ghi database thì có thể xảy ra điều gì?
 
-**Đáp án.** Vì với `SET`, thứ tự hoàn tất của hai writer đồng thời có thể đảo ngược so với thứ tự ghi vào database, để lại giá trị *cũ hơn* trong cache. Xoá thì thứ tự không quan trọng — kết quả luôn là "không còn key", và lần đọc sau nạp lại từ database. (Các lý do như "xoá nhanh hơn" hay "tiết kiệm bộ nhớ" đúng một phần nhưng không phải lý do chính.)
+**Đáp án.** Với `SET`, thứ tự hoàn tất của hai writer đồng thời có thể đảo ngược so với thứ tự ghi vào database, để lại giá trị *cũ hơn* trong cache. Xoá thì thứ tự không quan trọng — kết quả luôn là "không còn key". Nếu xoá trước, một người đọc xen vào giữa lúc database chưa được ghi sẽ đọc giá cũ rồi nạp lại vào cache, nên phải **ghi database trước, xoá sau**.
 :::
 
 ## Read-Through: nhờ lớp cache nạp giúp
 
-Giống Cache-Aside đúng một điểm khác biệt: **ai gọi database khi miss**. Ở Read-Through, ứng dụng chỉ nói chuyện với cache; lớp cache (thường là một thư viện hoặc data grid) tự đọc database và tự lưu. Code ứng dụng gọn hơn, nhưng cache trở thành thành phần *bắt buộc* trên đường đọc.
+Giống Cache-Aside đúng một điểm khác biệt: **ai gọi database khi miss**. Ở Read-Through, ứng dụng chỉ nói chuyện với cache; lớp cache tự đọc database nhờ một **loader** (hàm bạn đăng ký để cache biết cách lấy dữ liệu khi miss) rồi tự lưu. Code ứng dụng gọn hơn, nhưng cache trở thành thành phần *bắt buộc* trên đường đọc.
 
 :::figure{id="fig-read-through" kind="sequence" caption="Read-Through: ứng dụng chỉ hỏi cache; lớp cache tự đọc database khi miss"}
 ```mermaid {scale: 0.7}
 sequenceDiagram
   participant App as Ứng dụng
-  participant C as Lớp cache (loader)
+  participant C as Lớp cache có loader
   participant DB as Database
   App->>C: GET product:42
   alt miss
-    C->>DB: tải dữ liệu
+    C->>DB: loader tải dữ liệu
     DB-->>C: dữ liệu
     C->>C: lưu vào cache
   end
@@ -180,11 +166,11 @@ sequenceDiagram
 ```
 :::
 
-Lưu ý: Redis thuần không tự làm Read-Through; cần thư viện cache có "loader" (ví dụ `LoadingCache` của Caffeine) hoặc một data grid, hoặc tự viết lớp bọc.
+Lưu ý: Redis cơ bản chỉ lưu và trả key, không tự biết cách đọc database của bạn. Read-Through cần thư viện có loader (ví dụ `LoadingCache` của Caffeine — thư viện *trong tiến trình*, không phải cache dùng chung), lớp bọc tự viết, hoặc tính năng tích hợp của từng sản phẩm (kiểm tra tài liệu phiên bản bạn dùng).
 
 ## Write-Through: ghi xong khi cả hai đã ghi
 
-Khi ghi, dữ liệu đi qua lớp cache xuống database **đồng bộ**; chỉ khi cả hai xong mới báo thành công. Nhờ vậy đọc lại ngay sau khi ghi luôn thấy giá trị mới. Cái giá: mỗi lần ghi chậm hơn (đi qua hai nơi) và cache có thể chứa cả dữ liệu không bao giờ được đọc.
+Khi ghi, dữ liệu đi qua **lớp cache** — thư viện, data grid hoặc dịch vụ cache đặt trước database, nhận *mọi* lệnh ghi (Redis thuần không làm việc này). Lớp đó ghi cache rồi ghi database **đồng bộ**; chỉ khi cả hai xong mới báo thành công, nên đọc lại ngay sau khi ghi thành công sẽ thấy giá trị mới.
 
 :::figure{id="fig-write-through" kind="sequence" caption="Write-Through: lệnh ghi chỉ trả về sau khi cả cache và database đã ghi xong"}
 ```mermaid {scale: 0.7}
@@ -193,32 +179,27 @@ sequenceDiagram
   participant C as Lớp cache
   participant DB as Database
   App->>C: ghi product:42
+  C->>C: cập nhật cache
   C->>DB: ghi đồng bộ
   DB-->>C: ok
-  C-->>App: ok (sau khi cả hai xong)
+  C-->>App: ok sau khi cả hai xong
 ```
 :::
 
-Giới hạn cần nhớ: Write-Through chỉ giữ nhất quán cho các ghi *đi qua lớp cache*. Nếu một job hay công cụ admin ghi thẳng vào database, cache vẫn lệch.
+**Khác "ghi database rồi `SET`" ở đâu?** Ở cách sai, hai server tự gọi `SET` riêng, không ai xếp thứ tự. Ở Write-Through mọi lần ghi đi qua *một* cửa, lớp cache có thể xếp các ghi của cùng một key theo một thứ tự rồi áp thứ tự đó cho cả cache và database. Điều này phụ thuộc cách cài đặt: lớp bọc nằm trong từng server mà không tuần tự hoá giữa các server thì vẫn đua nhau.
+
+Ba giới hạn cần nhớ:
+- **Chỉ nhất quán cho ghi đi qua lớp cache.** Job hay công cụ admin ghi thẳng database thì cache vẫn lệch.
+- **Hỏng nửa chừng.** Cache và database thường không có giao dịch chung: một bên xong, bên kia lỗi thì hai nơi lệch. Phải quyết định: báo lỗi cho người ghi, hay chấp nhận cache cũ và dựa vào TTL.
+- **Cái giá:** cache có thể chứa dữ liệu không bao giờ được đọc.
 
 ## Write-Around và Write-Behind: hai hướng ngược nhau
 
-**Write-Around** bỏ qua cache khi ghi: dữ liệu đi thẳng vào database, cache chỉ được nạp khi có người đọc. Hợp với dữ liệu *ghi một lần, ít đọc lại* (log, tệp người dùng tải lên) vì không làm cache "ô nhiễm". Hệ quả: lần đọc đầu sau khi ghi luôn miss. Nếu key đó từng nằm trong cache thì vẫn phải xoá hoặc chờ TTL.
+**Write-Around** bỏ qua cache khi ghi: dữ liệu đi thẳng vào database, cache chỉ được nạp khi có người đọc. Hợp với dữ liệu *ghi một lần, ít đọc lại* (nhật ký thao tác, bản ghi kiểm toán) vì không làm cache đầy key không ai đọc lại. Key chưa từng được cache thì lần đọc đầu là miss; key *đã* nằm trong cache thì vẫn phải xoá hoặc chờ TTL — lúc đó nó chính là "ghi database rồi xoá key"; khác biệt chỉ ở ý định: Write-Around dành cho dữ liệu bạn *không muốn* vào cache.
 
-:::figure{id="fig-write-around" kind="sequence" caption="Write-Around: ghi đi thẳng vào database, cache không bị đụng tới"}
-```mermaid {scale: 0.7}
-sequenceDiagram
-  participant App as Ứng dụng
-  participant C as Cache
-  participant DB as Database
-  App->>DB: ghi
-  Note over C: không đụng tới cache
-```
-:::
+**Write-Behind** (còn gọi write-back) đi hướng ngược lại: ghi vào cache rồi trả về **ngay**, còn database được cập nhật *sau*, thường gộp nhiều lần ghi thành một lô. Ghi nhanh nhất và gom được tải ghi, nhưng đổi lại **độ bền**: nếu cache chết — hoặc đẩy mất key vì đầy (bài `eviction-and-invalidation`) — trước khi **flush** (đẩy xuống database), thay đổi chưa xuống sẽ **mất**. Hệ quả phụ: ai đọc thẳng database (báo cáo, service khác) thấy dữ liệu *tụt hậu*.
 
-**Write-Behind** (còn gọi write-back) đi hướng ngược lại: ghi vào cache rồi trả về **ngay**, còn database được cập nhật *sau*, thường gộp nhiều lần ghi thành một lô. Ghi nhanh nhất và gom được tải ghi, nhưng đổi lại **độ bền**: nếu cache chết trước khi flush, các thay đổi chưa kịp xuống database sẽ **mất**.
-
-:::figure{id="fig-write-behind" kind="sequence" caption="Write-Behind: trả về ngay sau khi ghi cache; database nhận dữ liệu muộn hơn theo lô"}
+:::figure{id="fig-write-behind" kind="sequence" caption="Write-Behind: trả về ngay sau khi ghi cache; database nhận dữ liệu muộn hơn theo lô, nên cache chết trước flush là mất dữ liệu"}
 ```mermaid {scale: 0.7}
 sequenceDiagram
   participant App as Ứng dụng
@@ -226,39 +207,61 @@ sequenceDiagram
   participant DB as Database
   App->>C: ghi
   C-->>App: ok ngay
+  Note over C,DB: cache chết ở đây thì mất ghi
   C->>DB: flush theo lô (sau)
 ```
 :::
 
-## So sánh năm pattern
+:::example{id="ex-write-cost"}
+**Phía ghi, cùng giả định** (cache 1 ms, database 20 ms, ghi tuần tự):
+
+| Pattern ghi | Các bước | Báo thành công sau |
+|---|---|---|
+| Ghi DB rồi xoá key | DB 20 ms + `DEL` 1 ms | **21 ms** |
+| Write-Through | cache 1 ms + DB 20 ms | **21 ms** |
+| Write-Around | DB 20 ms | **20 ms** |
+| Write-Behind | chỉ cache 1 ms | **1 ms** |
+
+Write-Through chỉ chậm hơn Write-Around khoảng 1 ms (+5%): cái giá chính là sự phụ thuộc và dữ liệu thừa, không phải mili-giây. Write-Behind nhanh gấp ~20 lần và gom tải: bộ đếm nhận 1.000 lần tăng/giây, flush mỗi giây thành một lệnh thì database nhận **1 lần ghi/giây thay vì 1.000**; đổi lại, cache chết ngay trước flush thì mất tối đa ~1.000 lượt đếm. (Mọi con số là giả định.)
+:::
+
+:::checkpoint{id="cp-flow" objective="1"}
+**Câu hỏi.** Đồng nghiệp nói: "Code của tôi gọi `GET` vào Redis, nếu null thì tự `SELECT` database rồi `SET` lại — đó là Read-Through." Đúng hay sai? Và nếu lớp cache báo thành công cho lệnh ghi *trước khi* database nhận được dữ liệu thì đó là pattern nào?
+
+**Đáp án.** Sai: *ứng dụng* gọi database khi miss nên đó là **Cache-Aside**; Read-Through là *lớp cache* tự gọi qua loader. Báo thành công trước khi database nhận dữ liệu là **Write-Behind** (Write-Through đợi cả hai).
+:::
+
+## So sánh các pattern
 
 :::compare
-| Pattern | Ai nạp/ghi | Độ trễ ghi | Dữ liệu cũ | Mất dữ liệu? | Độ phức tạp |
-|---|---|---|---|---|---|
-| Cache-Aside | Ứng dụng | không đổi | có thể (đến khi xoá/TTL) | không | thấp |
-| Read-Through | Lớp cache | không đổi | giống Cache-Aside | không | trung bình |
-| Write-Through | Lớp cache | **chậm hơn** | thấp (cho ghi qua cache) | không | trung bình |
-| Write-Around | Ứng dụng → DB | không đổi | key cũ phải xoá/TTL | không | thấp |
-| Write-Behind | Lớp cache (bất đồng bộ) | **nhanh nhất** | DB tụt hậu so với cache | **có** | cao |
+| Pattern | Ghi báo xong sau | Dữ liệu cũ | Mất dữ liệu? | Độ phức tạp |
+|---|---|---|---|---|
+| Cache-Aside (+ ghi rồi xoá) | ~21 ms | có thể, đến khi xoá hoặc hết TTL | không | đơn giản, nhưng tự gánh race |
+| Read-Through | tuỳ pattern ghi đi kèm | giống Cache-Aside | không | trung bình; cần loader |
+| Write-Through | ~21 ms | thấp cho ghi qua cache | không | trung bình; phải tuần tự hoá |
+| Write-Around | ~20 ms | key cũ phải xoá hoặc chờ TTL | không | đơn giản |
+| Write-Behind | **~1 ms** | database tụt hậu so với cache | **có** | cao: flush, thứ tự, lỗi |
 
-Không hàng nào thắng mọi cột. Đó chính là thông điệp: chọn pattern là chọn thứ bạn sẵn sàng đánh đổi.
+Không hàng nào thắng mọi cột: chọn pattern là chọn thứ bạn sẵn sàng đánh đổi.
 :::
 
 ## Chọn pattern thế nào
 
 :::decision
-**Trước hết:** dữ liệu có được đọc nhiều hơn ghi không? Nếu không, có thể bạn không cần cache.
+**Bước 0 — có nên đặt quyết định lên cache không?** Cần **đúng tuyệt đối** (số dư, tồn kho lúc thanh toán): đọc/ghi thẳng database, cache chỉ để hiển thị. Không đọc nhiều hơn ghi: có thể không cần cache.
 
-Rồi hỏi **theo thứ tự**, dừng ở câu đầu tiên trả lời "Có":
+**Bước 1 — phía đọc.** Ứng dụng tự nạp khi miss → **Cache-Aside** (mặc định). Thư viện/hạ tầng đã có loader và bạn muốn code gọn → **Read-Through**.
+
+**Bước 2 — phía ghi.** Hỏi **theo thứ tự**, dừng ở câu đầu tiên trả lời "Có":
 
 | # | Câu hỏi | Chọn |
 |---|---|---|
-| 1 | Ghi dồn dập và chịu được mất dữ liệu chưa flush? | **Write-Behind** |
-| 2 | Dữ liệu ghi ra ít khi được đọc lại? | **Write-Around** |
-| 3 | Ghi xong phải đọc lại thấy ngay giá trị mới? | **Write-Through** |
-| 4 | Còn lại (đọc nhiều, chấp nhận dữ liệu cũ ngắn) | **Cache-Aside** |
+| 1 | Ghi dồn dập và chịu được mất dữ liệu chưa flush (ví dụ ≤ 1 giây đếm)? | **Write-Behind** |
+| 2 | Dữ liệu ghi ra rất ít khi được đọc lại? | **Write-Around** |
+| 3 | Sau khi ghi thành công, lần đọc kế tiếp *bắt buộc* thấy giá trị mới (độ cũ chấp nhận ≈ 0 giây), và chịu thêm ~1 ms mỗi lần ghi? | **Write-Through** |
+| 4 | Còn lại: chấp nhận cũ tối đa một khoảng T (đặt TTL = T) | **Ghi database rồi xoá key** |
 
-Read-Through là một cách *cài đặt* phía đọc — chọn khi hạ tầng hoặc thư viện hỗ trợ. Đây là công cụ ra quyết định chứ không phải luật: luôn bắt đầu từ yêu cầu về dữ liệu cũ và mất dữ liệu, rồi mới tới công nghệ.
+**Ví dụ ghép:** danh mục sản phẩm = Cache-Aside + ghi rồi xoá key; hồ sơ khách qua dịch vụ cache có loader = Read-Through + Write-Through; bộ đếm lượt xem = Cache-Aside + Write-Behind (database chỉ cần tổng; ai đọc thẳng database thấy số tụt hậu). Đây là công cụ chứ không phải luật: bắt đầu từ yêu cầu về dữ liệu cũ và mất dữ liệu, rồi mới tới công nghệ.
 :::
 
 ## Nếu cache chết thì sao
@@ -268,45 +271,53 @@ Read-Through là một cách *cài đặt* phía đọc — chọn khi hạ tầ
 
 | Pattern | Hành vi khi cache lỗi | Cần chuẩn bị |
 |---|---|---|
-| Cache-Aside | Đọc rơi về database; thao tác xoá key có thể thất bại | Database chịu được tải dự phòng; TTL dọn key cũ |
+| Cache-Aside | Đọc rơi về database; `DEL` có thể thất bại — database đúng nhưng cache giữ giá cũ | Database chịu tải dự phòng; TTL là lưới an toàn; thử lại việc xoá |
 | Read-Through | Đường đọc hỏng nếu không có fallback | Fallback đọc thẳng database |
 | Write-Through | Ghi thất bại, hoặc phải bỏ qua cache | Quyết định rõ: chặn ghi hay chấp nhận cache lệch |
 | Write-Around | Ghi không bị ảnh hưởng; đọc rơi về database | Database chịu được tải đọc |
 | Write-Behind | **Mất các ghi chưa flush** | Nhân bản hoặc lưu bền hàng đợi flush |
 
-Ví dụ: ở ví dụ số trước, nếu cache chết lúc hit ratio là 99%, tải database nhảy từ khoảng 100 lên 10.000 truy vấn/giây — gấp 100 lần. Database không được thiết kế cho mức đó sẽ sập theo cache. Hiện tượng "cache sống lại đúng lúc đang rỗng" còn nguy hiểm hơn, và là chủ đề của bài `cache-failure-modes`.
+Cache sống lại có hai khả năng: khởi động **rỗng** (mọi request miss cho tới khi ấm lại) hoặc còn dữ liệu cũ (lưu bền, hay chuyển sang bản sao cũ) — khi đó các `DEL` bị lỡ lúc nó chết để lại giá cũ đến hết TTL. Với khả năng đầu: hit ratio 99% sụp về 0 thì tải database nhảy từ 100 lên 10.000 truy vấn/giây, vượt xa ngưỡng ~2.000 (giả định) mà database chịu được — chủ đề của bài `cache-failure-modes`.
+:::
+
+:::checkpoint{id="cp-failure" objective="3"}
+**Câu hỏi.** Bộ đếm lượt xem dùng Write-Behind, flush mỗi 1 giây, nhận 1.000 lượt/giây; cache chết ngay trước một lần flush. Mất tối đa bao nhiêu lượt, và một cách giảm rủi ro mà vẫn giữ Write-Behind?
+
+**Đáp án.** Tối đa khoảng **1.000 lượt** (cả một chu kỳ flush chưa xuống database). Cách giảm: rút ngắn chu kỳ flush (tải ghi tăng), nhân bản cache hoặc lưu bền hàng đợi ghi, hoặc chấp nhận sai số nếu chỉ là chỉ số hiển thị.
 :::
 
 ## Quay lại trang sản phẩm
 
 :::example{id="ex-product-page"}
-Một sản phẩm có nhiều loại dữ liệu, và mỗi loại một pattern — chọn theo *đặc điểm của dữ liệu*, không theo công nghệ.
+Trước hết phát lại sự cố 10:00 (mọi con số là giả định; job bị khựng khoảng 50 ms giữa lúc ghi database và lúc đụng tới cache, nên bước cache của job rơi vào mốc .060):
+
+| Mốc | Ghi DB rồi `SET` (sai) | Ghi DB rồi `DEL` |
+|---|---|---|
+| 10:00:00.000 | job ghi database = 100.000 | job ghi database = 100.000 |
+| 10:00:00.010 | admin ghi database = 90.000 | admin ghi database = 90.000 |
+| 10:00:00.012 | admin `SET` cache = 90.000 | admin `DEL` key |
+| 10:00:00.060 | job `SET` cache = 100.000 | job `DEL` key (vô hại, kể cả khi vừa có người nạp lại 90.000) |
+| Kết quả | database 90.000, cache **100.000 đến 11:00** (TTL 1 giờ) | cache trống hoặc đã nạp 90.000; lần đọc kế luôn lấy giá đúng |
+
+Rồi chọn pattern theo *đặc điểm của dữ liệu*, không theo công nghệ:
 
 | Dữ liệu | Pattern | Lý do |
 |---|---|---|
-| Thông tin sản phẩm (đọc nhiều, ít đổi) | Cache-Aside + TTL | Mặc định; ghi database xong thì **xoá** key — sửa đúng lỗi lúc 10:05 |
-| Bộ đếm lượt xem (ghi dồn dập) | Write-Behind | Gộp lô; mất vài lượt đếm là chấp nhận được |
-| Ảnh/tệp do người bán tải lên | Write-Around | Ghi một lần, ít đọc lại |
-| Tồn kho và giá **lúc thanh toán** | **Không dựa vào cache** | Database là nguồn thật cho bước quyết định |
-
-Một nguyên nhân rất có thể của lỗi lúc 10:05: nếu cache được cập nhật bằng `SET` thì hai người sửa giá gần nhau có thể để lại giá cũ; chuyển sang "ghi database rồi xoá key" thì lần đọc kế tiếp luôn nạp giá mới nhất. (Trong thực tế cần xem log để xác nhận nguyên nhân thật — đây là tình huống minh hoạ.)
+| Giá hiển thị (chấp nhận cũ ≤ 60 giây) | Cache-Aside, ghi database rồi xoá key, **TTL 60 giây** (thay 1 giờ ở tình huống đầu) | Mặc định; TTL chọn theo độ cũ chấp nhận |
+| Bộ đếm lượt xem | Write-Behind | Gộp lô; mất vài lượt đếm chấp nhận được |
+| Nhật ký thao tác của đội giá | Write-Around | Ghi một lần, ít đọc lại |
+| Ảnh sản phẩm (đọc rất nhiều) | Không qua cache ứng dụng | Nằm ở object storage và CDN (xem `caching-fundamentals`) |
+| Tồn kho và giá **lúc thanh toán** | **Không dựa vào cache** | Database là nguồn thật cho quyết định |
 :::
 
 :::checkpoint{id="cp-choose" objective="2"}
-**Câu hỏi.** Chọn pattern cho ba kịch bản và nêu một điều bạn chấp nhận đánh đổi: (a) danh mục sản phẩm (đọc 10.000/giây, đổi vài lần/ngày); (b) bộ đếm "đang có N người xem" cho livestream; (c) số dư ví điện tử.
+**Câu hỏi.** Chọn pattern cho ba kịch bản và nêu một điều bạn chấp nhận đánh đổi: (a) danh mục sản phẩm (đọc 10.000/giây, đổi vài lần/ngày); (b) bộ đếm "đang có N người xem" cho livestream — chỉ để hiển thị, database chỉ cần tổng cuối buổi; (c) số dư ví điện tử.
 
-**Đáp án.** (a) Cache-Aside + TTL, xoá key khi đổi; chấp nhận dữ liệu cũ ngắn. (b) Write-Behind; chấp nhận mất vài lượt đếm khi cache chết. (c) Không dùng pattern lỏng lẻo — database là nguồn thật; nếu bắt buộc cache thì Write-Through và chấp nhận ghi chậm hơn, vì sai số dư nghiêm trọng hơn chậm vài mili-giây.
-:::
-
-:::pitfall
-- **"Read-Through và Cache-Aside là một."** Dễ nhầm vì cả hai đều "miss thì đọc database rồi nạp cache". Khác ở *ai* làm việc đó: ứng dụng hay lớp cache.
-- **"Ghi database xong thì cập nhật cache cho nhanh."** Nghe hợp lý vì cache tươi ngay, nhưng hai writer đồng thời có thể để lại giá trị cũ. Hãy xoá key.
-- **"Write-Through luôn nhất quán."** Chỉ với các ghi đi qua lớp cache; ghi trực tiếp vào database vẫn làm cache lệch.
-- **"Có cache là database an toàn."** Nếu cache chết mà database không chịu nổi toàn bộ tải, hệ thống sập theo.
+**Đáp án.** (a) Cache-Aside + TTL, ghi database rồi xoá key; chấp nhận cũ tối đa bằng TTL. (b) Write-Behind; chấp nhận mất vài lượt đếm khi cache chết. (c) **Không đặt quyết định lên cache** (Bước 0): đọc và ghi thẳng database, vì sai số dư nghiêm trọng hơn chậm vài mili-giây.
 :::
 
 :::takeaway
 1. **Không có pattern tốt nhất** — mỗi pattern đổi độ tươi của dữ liệu, độ trễ ghi, độ bền và độ phức tạp.
-2. **Cache-Aside là mặc định** cho hệ thống đọc nhiều; khi ghi hãy **xoá key**, đừng cập nhật.
-3. **Write-Behind đổi độ bền lấy tốc độ ghi** — chỉ dùng khi mất dữ liệu chưa flush là chấp nhận được.
+2. **Cache-Aside là mặc định** cho hệ thống đọc nhiều; khi ghi hãy **ghi database trước, rồi xoá key** — đừng `SET`, và giữ TTL làm lưới an toàn.
+3. **Write-Behind đổi độ bền lấy tốc độ ghi** — chỉ dùng khi mất dữ liệu chưa flush là chấp nhận được; dữ liệu cần đúng tuyệt đối thì đừng đặt quyết định lên cache.
 :::
